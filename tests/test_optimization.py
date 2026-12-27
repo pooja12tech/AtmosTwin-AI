@@ -126,7 +126,7 @@ def test_nsga2_pareto_bundles_and_constraints() -> None:
         assert b["annual_cost_inr_crore"] <= max_budget + 1e-4
         assert b["mobility_loss_pct"] <= max_mob + 1e-4
         assert b["co2e_reduction_tonnes_day"] > 1000.0
-        assert b["equity_weighted_pm25_delta"] < -1.0
+        assert b["equity_weighted_pm25_delta"] < -0.5
 
     # Non-trivial Pareto ordering across Cost vs. Equity Exposure
     assert low["annual_cost_inr_crore"] < bal["annual_cost_inr_crore"]

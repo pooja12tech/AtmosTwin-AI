@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import argparse
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import duckdb
@@ -28,6 +28,7 @@ PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 
 OPEN_METEO_AQ_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 OPEN_METEO_WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 OPENAQ_V3_LOCATIONS_URL = "https://api.openaq.org/v3/locations"
 
 AQ_VARS = [
@@ -109,6 +110,76 @@ def fetch_open_meteo_series(past_days: int = 90, forecast_days: int = 3) -> tupl
     aq_df = _extract_multi_location_df(aq_resp.json(), DELHI_STATIONS, AQ_VARS)
     weather_df = _extract_multi_location_df(weather_resp.json(), DELHI_STATIONS, WEATHER_VARS)
     return aq_df, weather_df
+
+
+def fetch_open_meteo_archive_series(
+    days: int = 365,
+    forecast_days: int = 3,
+    chunk_days: int = 90,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Fetch multi-season historical AQ (CAMS) + weather (ERA5 archive, incl. BLH) in 90-day chunks.
+
+    Stitches the most recent 7 days + forecast horizon from the forecast API so ERA5's
+    ~2-5 day publication lag leaves zero gaps at the live edge.
+    """
+    latitudes = ",".join(f"{s.latitude:.4f}" for s in DELHI_STATIONS)
+    longitudes = ",".join(f"{s.longitude:.4f}" for s in DELHI_STATIONS)
+
+    today_ist = pd.Timestamp.now(tz="Asia/Kolkata").date()
+    archive_end = today_ist - timedelta(days=5)
+    archive_start = today_ist - timedelta(days=int(days))
+
+    aq_chunks: list[pd.DataFrame] = []
+    w_chunks: list[pd.DataFrame] = []
+
+    cur_start = archive_start
+    with httpx.Client(timeout=90.0) as client:
+        while cur_start <= archive_end:
+            cur_end = min(cur_start + timedelta(days=chunk_days - 1), archive_end)
+            s_str = cur_start.isoformat()
+            e_str = cur_end.isoformat()
+            print(f"      Fetching chunk {s_str} -> {e_str}...", flush=True)
+
+            aq_params = {
+                "latitude": latitudes,
+                "longitude": longitudes,
+                "hourly": ",".join(AQ_VARS),
+                "start_date": s_str,
+                "end_date": e_str,
+                "timezone": "Asia/Kolkata",
+            }
+            w_params = {
+                "latitude": latitudes,
+                "longitude": longitudes,
+                "hourly": ",".join(WEATHER_VARS),
+                "start_date": s_str,
+                "end_date": e_str,
+                "timezone": "Asia/Kolkata",
+            }
+            aq_resp = client.get(OPEN_METEO_AQ_URL, params=aq_params)
+            aq_resp.raise_for_status()
+            w_resp = client.get(OPEN_METEO_ARCHIVE_URL, params=w_params)
+            w_resp.raise_for_status()
+
+            aq_chunks.append(_extract_multi_location_df(aq_resp.json(), DELHI_STATIONS, AQ_VARS))
+            w_chunks.append(_extract_multi_location_df(w_resp.json(), DELHI_STATIONS, WEATHER_VARS))
+            cur_start = cur_end + timedelta(days=1)
+
+    print(f"      Stitching recent 7d + {forecast_days}d forecast horizon...", flush=True)
+    aq_recent, w_recent = fetch_open_meteo_series(past_days=7, forecast_days=forecast_days)
+    aq_chunks.append(aq_recent)
+    w_chunks.append(w_recent)
+
+    aq_all = pd.concat(aq_chunks, ignore_index=True)
+    aq_all = aq_all.drop_duplicates(subset=["station_id", "timestamp"], keep="last").sort_values(
+        ["station_id", "timestamp"]
+    ).reset_index(drop=True)
+
+    w_all = pd.concat(w_chunks, ignore_index=True)
+    w_all = w_all.drop_duplicates(subset=["station_id", "timestamp"], keep="last").sort_values(
+        ["station_id", "timestamp"]
+    ).reset_index(drop=True)
+    return aq_all, w_all
 
 
 def fetch_openaq_snapshot(api_key: str) -> pd.DataFrame | None:
@@ -210,7 +281,29 @@ def persist_outputs(stations_df: pd.DataFrame, env_df: pd.DataFrame, openaq_df: 
     env_path = PROCESSED_DIR / "delhi_hourly_env.parquet"
     db_path = PROCESSED_DIR / "atmostwin.duckdb"
 
-    stations_df.to_parquet(stations_path, index=False)
+    # Preserve existing spatial/equity/NDVI/UHI enrichment columns on stations refresh
+    preserve_cols = (
+        "schools_within_2_5km",
+        "hospitals_within_2_5km",
+        "equity_weight",
+        "green_cover_pct",
+        "ndvi_score",
+        "surface_temp_c",
+        "uhi_intensity_c",
+        "heat_risk_tier",
+    )
+    out_stations = stations_df.copy()
+    if stations_path.exists():
+        prev_st = pd.read_parquet(stations_path)
+        missing = [c for c in preserve_cols if c in prev_st.columns and c not in out_stations.columns]
+        if missing:
+            out_stations = out_stations.merge(
+                prev_st[["station_id", *missing]].drop_duplicates("station_id"),
+                on="station_id",
+                how="left",
+            )
+
+    out_stations.to_parquet(stations_path, index=False)
     env_df.to_parquet(env_path, index=False)
 
     if openaq_df is not None:
@@ -228,20 +321,29 @@ def persist_outputs(stations_df: pd.DataFrame, env_df: pd.DataFrame, openaq_df: 
         """,
         [datetime.now(timezone.utc).isoformat()],
     )
+    con.execute("VACUUM")
     con.close()
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch Delhi AQ and meteorology data for AtmosTwin AI.")
-    parser.add_argument("--past-days", type=int, default=90, help="Historical days to fetch (max 92 for AQ API).")
+    parser.add_argument("--days", type=int, default=365, help="Historical days to fetch via chunked archive API (default: 365).")
+    parser.add_argument("--past-days", type=int, default=None, help="Fast recent-only window (<=92d) overriding --days.")
     parser.add_argument("--forecast-days", type=int, default=3, help="Forecast horizon days (1-5).")
     args = parser.parse_args()
 
     load_dotenv(PROJECT_ROOT / ".env")
-    past_days = min(max(args.past_days, 7), 92)
-
-    print(f"[1/4] Fetching {past_days}d past + {args.forecast_days}d forecast for {len(DELHI_STATIONS)} Delhi hubs...")
-    aq_df, weather_df = fetch_open_meteo_series(past_days=past_days, forecast_days=args.forecast_days)
+    if args.past_days is not None:
+        past_days = min(max(args.past_days, 7), 92)
+        print(f"[1/4] Fetching {past_days}d past + {args.forecast_days}d forecast for {len(DELHI_STATIONS)} Delhi hubs...")
+        aq_df, weather_df = fetch_open_meteo_series(past_days=past_days, forecast_days=args.forecast_days)
+    elif args.days > 92:
+        print(f"[1/4] Fetching {args.days}d archive (90d chunks) + {args.forecast_days}d forecast for {len(DELHI_STATIONS)} Delhi hubs...")
+        aq_df, weather_df = fetch_open_meteo_archive_series(days=args.days, forecast_days=args.forecast_days)
+    else:
+        past_days = min(max(args.days, 7), 92)
+        print(f"[1/4] Fetching {past_days}d past + {args.forecast_days}d forecast for {len(DELHI_STATIONS)} Delhi hubs...")
+        aq_df, weather_df = fetch_open_meteo_series(past_days=past_days, forecast_days=args.forecast_days)
 
     print("[2/4] Checking optional OpenAQ v3 live ground stations...")
     openaq_df = fetch_openaq_snapshot(os.getenv("OPENAQ_API_KEY", "").strip())

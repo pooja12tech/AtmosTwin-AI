@@ -24,12 +24,12 @@ AtmosTwin AI models Delhi's **22 air quality monitoring hubs** as a dynamic wind
 ## Core Architecture
 
 1. **Dynamic Data & Wind-Directed Spatial Graph (`ml/pipelines/`)**
-   - Ingests hourly Open-Meteo air quality ($\text{PM}_{2.5}, \text{PM}_{10}, \text{NO}_2, \text{SO}_2, \text{CO}, \text{O}_3$) & meteorology (wind vectors, boundary layer height, temperature, RH, pressure) plus optional OpenAQ v3 ground readings across 22 Delhi hubs (`49,104` rows in `data/processed/atmostwin.duckdb`).
+   - Ingests hourly Open-Meteo air quality ($\text{PM}_{2.5}, \text{PM}_{10}, \text{NO}_2, \text{SO}_2, \text{CO}, \text{O}_3$) & meteorology (wind vectors, boundary layer height, temperature, RH, pressure) plus optional OpenAQ v3 ground readings across 22 Delhi hubs (`194,304` hourly rows spanning 12 months in `data/processed/atmostwin.duckdb`).
    - Builds `300` directed spatial edges weighted by Gaussian distance decay and wind-vector alignment (`wind_u`, `wind_v`).
    - Computes an Environmental Equity Weight (`equity_weight` in `[0.3820, 1.0000]`) from ward population density and OpenStreetMap school/hospital counts within `2.5 km`.
 2. **Multi-Horizon Forecasting, Conformal Uncertainty & SHAP (`ml/models/`, `ml/evaluation/`)**
-   - **Persistence Baseline**, **LightGBM Quantile (`+24h/+48h/+72h`) + CQR**, and **PyTorch Wind-Aware ST-GNN + Split/Adaptive Conformal**.
-   - Strict chronological split with 72-hour embargo gaps (`1,359` train / `264` calibration / `264` test origins).
+   - **Persistence Baseline**, **LightGBM Quantile (`+24h/+48h/+72h`) + CQR**, **PyTorch Wind-Aware ST-GNN**, and **Hybrid Stacked Ensemble (LightGBM + Wind-Aware ST-GNN)** with **Causal ACI** 90% conformal calibration.
+   - Strict chronological split with 72-hour embargo gaps (`6,116` train / `1,189` calibration / `1,189` test origins across all 4 Delhi seasons).
    - Global & station-level `shap.TreeExplainer` attributions saved to `data/processed/shap_summary.json`.
 3. **Carbon Twin, What-If Simulator & NSGA-II Optimizer (`ml/optimization/`)**
    - Calibrated Delhi sectoral $\text{CO}_2\text{e}$ inventory (Transportation, Power/Buildings, Industry) using ARAI, CEA (`0.716 kg CO2e/kWh`), and IPCC factors—strictly separated from $\text{PM}_{2.5}$ dispersion.
@@ -45,10 +45,11 @@ AtmosTwin AI models Delhi's **22 air quality monitoring hubs** as a dynamic wind
 
 | Model | Horizon | RMSE ↓ | MAE ↓ | R² ↑ | 90% Coverage % | Mean Width ↓ | Winkler ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Persistence (Split Conf) | Mean (24–72h) | 61.91 | 47.88 | -0.882 | 84.2% | 153.6 | 263.1 |
-| **LightGBM Quantile + CQR** | **Mean (24–72h)** | **40.92** | **31.91** | **0.231** | **97.0%** | **194.9** | **206.8** |
-| Wind-Aware ST-GNN (Split Conf) | Mean (24–72h) | 48.58 | 37.34 | -0.093 | 96.8% | 199.4 | 218.7 |
-| Wind-Aware ST-GNN (Split Conf) | **+72h** | **39.46** | **32.10** | **0.240** | **100.0%** | **204.6** | **204.6** |
+| Persistence (Split Conf) | Mean (24–72h) | 68.92 | 51.73 | -0.138 | 66.7% | 113.8 | 415.8 |
+| Wind-Aware ST-GNN (Causal ACI) | Mean (24–72h) | 46.03 | 33.77 | 0.504 | 86.4% | 133.2 | 223.5 |
+| LightGBM Quantile + CQR | Mean (24–72h) | 43.48 | 31.96 | 0.558 | 84.9% | 124.6 | 222.6 |
+| **Hybrid Ensemble (LightGBM + ST-GNN)** | **Mean (24–72h)** | **43.26** | **31.69** | **0.562** | **87.0%** | **125.6** | **203.8** |
+| **Hybrid Ensemble (LightGBM + ST-GNN)** | **+24h** | **39.76** | **29.37** | **0.632** | **87.6%** | **112.8** | **177.1** |
 
 ### Visual Results & Thesis Figures (`docs/figures/`)
 

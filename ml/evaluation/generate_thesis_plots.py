@@ -55,45 +55,48 @@ def plot_fig1_benchmarks(bench: dict) -> Path:
     horizons = ["+24h", "+48h", "+72h", "Mean (24-72h)"]
     models = [
         ("Persistence", "Persistence", "#64748b"),
-        ("Wind-Aware ST-GNN (Split Conf)", "Wind-Aware ST-GNN", "#7c3aed"),
-        ("LightGBM Quantile + CQR", "LightGBM + CQR", "#059669"),
+        ("Wind-Aware ST-GNN (Causal ACI)", "Wind-Aware ST-GNN", "#7c3aed"),
+        ("LightGBM Quantile + CQR", "LightGBM + CQR", "#0ea5e9"),
+        ("Hybrid Ensemble (LightGBM + ST-GNN)", "Hybrid Ensemble", "#059669"),
     ]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.2))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.0, 5.4))
     x = np.arange(len(horizons))
-    width = 0.25
+    width = 0.20
 
+    max_rmse = 0.0
     for idx, (model_key, label, color) in enumerate(models):
         rmses = [
             next(r["rmse"] for r in rows if r["model"] == model_key and r["horizon"] == h)
             for h in horizons
         ]
-        bars = ax1.bar(x + (idx - 1) * width, rmses, width, label=label, color=color, edgecolor="white", linewidth=0.6)
+        max_rmse = max(max_rmse, max(rmses))
+        bars = ax1.bar(x + (idx - 1.5) * width, rmses, width, label=label, color=color, edgecolor="white", linewidth=0.6)
         for b in bars:
             ax1.text(
                 b.get_x() + b.get_width() / 2,
-                b.get_height() + 0.9,
+                b.get_height() + 0.8,
                 f"{b.get_height():.1f}",
                 ha="center",
                 va="bottom",
-                fontsize=8,
+                fontsize=7.0,
                 fontweight="bold",
             )
 
     ax1.set_xticks(x)
     ax1.set_xticklabels(["+24h", "+48h", "+72h", "Mean (24-72h)"])
     ax1.set_ylabel("RMSE (ug/m3) [Lower is Better]")
-    ax1.set_title("A. Multi-Horizon Forecast Accuracy (Held-Out Test)")
-    ax1.set_ylim(0, 88)
+    ax1.set_title("A. Multi-Horizon Forecast Accuracy (12-Mo Held-Out Test)")
+    ax1.set_ylim(0, max_rmse * 1.18)
     ax1.grid(axis="y", alpha=0.8)
-    ax1.legend(frameon=True, fontsize=8.5)
+    ax1.legend(frameon=True, fontsize=8.0)
 
     for idx, (model_key, label, color) in enumerate(models):
         covs = [
             next(r["coverage_pct"] for r in rows if r["model"] == model_key and r["horizon"] == h)
             for h in horizons
         ]
-        bars = ax2.bar(x + (idx - 1) * width, covs, width, label=label, color=color, edgecolor="white", linewidth=0.6)
+        bars = ax2.bar(x + (idx - 1.5) * width, covs, width, label=label, color=color, edgecolor="white", linewidth=0.6)
         for b in bars:
             ax2.text(
                 b.get_x() + b.get_width() / 2,
@@ -101,7 +104,7 @@ def plot_fig1_benchmarks(bench: dict) -> Path:
                 f"{b.get_height():.1f}%",
                 ha="center",
                 va="bottom",
-                fontsize=7.8,
+                fontsize=6.8,
             )
 
     ax2.axhline(90.0, color="#dc2626", linestyle="--", linewidth=1.4, label="90% Target Coverage")
@@ -168,7 +171,7 @@ def plot_fig2_conformal_forecast() -> Path:
     ax1.fill_between(ts_te, lo_90, hi_90, color="#10b981", alpha=0.22, label=f"90% CQR Band (Anand Vihar Cov={cov_anand:.1f}%)")
     ax1.plot(ts_te, y_obs, color="#0f172a", linewidth=1.6, label="Observed PM2.5")
     ax1.plot(ts_te, y_pred, color="#059669", linewidth=1.5, linestyle="--", label="LightGBM +24h Median")
-    ax1.set_title("A. Held-Out Test Episode (+24h): Anand Vihar (Dec 2026)")
+    ax1.set_title("A. Held-Out Test Episode (+24h): Anand Vihar")
     ax1.set_ylabel("PM2.5 (ug/m3)")
     ax1.tick_params(axis="x", rotation=25)
     ax1.grid(alpha=0.75)

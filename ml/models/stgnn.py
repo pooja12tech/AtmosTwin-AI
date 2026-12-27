@@ -115,9 +115,12 @@ class WindAwareSTGNN(nn.Module):
         )
         self.dec_gnn = WindGraphLayer(hidden_dim, dropout=dropout)
 
-        # Horizon-wise scalar persistence skip gate (avoids overfitting gate MLP across seasonal shifts)
-        init_logits = torch.linspace(1.2, -1.2, len(DECODER_HORIZONS)).view(1, len(DECODER_HORIZONS), 1)
+        # Horizon-wise scalar persistence skip gate initialized smoothly for +12h..+72h
+        init_logits = torch.tensor([1.6, 1.1, 0.7, 0.4, 0.2, 0.05]).view(1, len(DECODER_HORIZONS), 1)
         self.skip_logit = nn.Parameter(init_logits)
+
+        # Linear meteorological residual baseline mapping future NWP + calendar directly to delta PM2.5
+        self.met_linear_skip = nn.Linear(fut_dim, 1)
 
         self.head = nn.Sequential(
             nn.Linear(hidden_dim, hidden_dim // 2),
@@ -153,8 +156,9 @@ class WindAwareSTGNN(nn.Module):
         z = self.dec_gnn(z, fut_adj)
 
         w_skip = torch.sigmoid(self.skip_logit)
-        delta_or_eq = self.head(z).squeeze(-1)
-        return w_skip * pm25_t0_norm.unsqueeze(1) + delta_or_eq
+        met_baseline = 0.25 * self.met_linear_skip(fut_x).squeeze(-1)
+        gnn_residual = self.head(z).squeeze(-1)
+        return w_skip * pm25_t0_norm.unsqueeze(1) + met_baseline + gnn_residual
 
 
 @dataclass
@@ -337,14 +341,18 @@ def train_wind_aware_stgnn(
         es_yn.to(device),
     )
 
+    key_steps = torch.tensor([DECODER_HORIZONS.index(h) for h in HORIZONS], dtype=torch.long, device=device)
+    patience = 12
+    epochs_no_improve = 0
+
     for epoch in range(1, epochs + 1):
         model.train()
         perm = rng.permutation(tr_sub_idx)
         tr_losses: list[float] = []
         for start in range(0, len(perm), batch_size):
             ox, oa, fx, fa, pm0, yn = _slice(perm[start : start + batch_size])
-            ox = ox.to(device) + 0.05 * torch.randn_like(ox, device=device)
-            fx = fx.to(device) + 0.05 * torch.randn_like(fx, device=device)
+            ox = ox.to(device) + 0.04 * torch.randn_like(ox, device=device)
+            fx = fx.to(device) + 0.04 * torch.randn_like(fx, device=device)
 
             optimizer.zero_grad()
             pred = model(ox, oa.to(device), fx, fa.to(device), static_norm, pm0.to(device))
@@ -359,16 +367,28 @@ def train_wind_aware_stgnn(
         model.eval()
         with torch.no_grad():
             es_pred = model(es_ox, es_oa, es_fx, es_fa, static_norm, es_pm0)
-            mean_es = float((loss_fn(es_pred, es_yn) * horizon_weights.view(1, len(DECODER_HORIZONS), 1)).mean().item())
+            # Early stopping on mean validation RMSE across +24h/+48h/+72h (raw ug/m3 scale)
+            sq_err = (es_pred[:, key_steps, :] - es_yn[:, key_steps, :]) ** 2
+            es_rmse = float(torch.sqrt(sq_err.mean()).item() * pm25_std)
 
         mean_tr = float(np.mean(tr_losses))
-        history.append({"epoch": epoch, "train_loss": mean_tr, "val_es_loss": mean_es})
-        if epoch == 1 or epoch % 10 == 0 or epoch == epochs:
-            print(f"      [ST-GNN] Epoch {epoch:02d}/{epochs} | train_loss={mean_tr:.4f} | es_loss={mean_es:.4f}", flush=True)
+        history.append({"epoch": epoch, "train_loss": mean_tr, "val_es_rmse": es_rmse})
+        if epoch == 1 or epoch % 5 == 0 or epoch == epochs:
+            print(
+                f"      [ST-GNN] Epoch {epoch:02d}/{epochs} ({device.type}) | "
+                f"train_loss={mean_tr:.4f} | es_rmse={es_rmse:.2f} ug/m3",
+                flush=True,
+            )
 
-        if mean_es < best_es_loss:
-            best_es_loss = mean_es
+        if es_rmse < best_es_loss - 1e-3:
+            best_es_loss = es_rmse
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+            epochs_no_improve = 0
+        else:
+            epochs_no_improve += 1
+            if epochs_no_improve >= patience and epoch >= 18:
+                print(f"      [ST-GNN] Early stop at epoch {epoch} (best es_rmse={best_es_loss:.2f})", flush=True)
+                break
 
     if best_state is not None:
         model.load_state_dict(best_state)

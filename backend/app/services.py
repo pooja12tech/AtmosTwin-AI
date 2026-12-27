@@ -33,6 +33,7 @@ from ml.models.dataset import (
     make_time_splits,
 )
 from ml.models.explain import humanize_feature
+from ml.models.hybrid_ensemble import load_hybrid_artifact
 from ml.models.lgbm_quantile import predict_lgbm_quantile
 from ml.models.multi_pollutant import (
     MULTI_POLLUTANT_BENCH_PATH,
@@ -238,6 +239,7 @@ class AtmosTwinService:
             if lgbm_path.exists():
                 with open(lgbm_path, "rb") as f:
                     self.lgbm_suite = pickle.load(f)
+            self.hybrid_configs = load_hybrid_artifact()
 
             # Load Phase 2 PyTorch Wind-Aware ST-GNN artifacts
             stgnn_path = ARTIFACTS_DIR / "stgnn_artifacts.pt"
@@ -588,9 +590,22 @@ class AtmosTwinService:
         st_lo_hourly = np.interp(hours, st_x, st_lo_pts)
         st_hi_hourly = np.interp(hours, st_x, st_hi_pts)
 
-        pm25_hourly = 0.60 * lg_hourly + 0.40 * st_hourly
-        lo_hourly = np.minimum(pm25_hourly, 0.60 * lg_lo_hourly + 0.40 * st_lo_hourly)
-        hi_hourly = np.maximum(pm25_hourly, 0.60 * lg_hi_hourly + 0.40 * st_hi_hourly)
+        # Learned validation-optimal Hybrid Ensemble weights (fallback 0.60 / 0.40)
+        if self.hybrid_configs:
+            w_lg_pts = np.array([
+                1.0,
+                self.hybrid_configs[24].w_lgbm,
+                self.hybrid_configs[48].w_lgbm,
+                self.hybrid_configs[72].w_lgbm,
+            ])
+            w_lg_hr = np.interp(hours, anchor_h, w_lg_pts)
+        else:
+            w_lg_hr = np.full_like(hours, 0.60)
+        w_gn_hr = 1.0 - w_lg_hr
+
+        pm25_hourly = w_lg_hr * lg_hourly + w_gn_hr * st_hourly
+        lo_hourly = np.minimum(pm25_hourly, w_lg_hr * lg_lo_hourly + w_gn_hr * st_lo_hourly)
+        hi_hourly = np.maximum(pm25_hourly, w_lg_hr * lg_hi_hourly + w_gn_hr * st_hi_hourly)
         aqi_hourly = compute_indian_aqi_pm25(pd.Series(pm25_hourly)).to_numpy()
 
         hourly_series: list[dict[str, Any]] = []
@@ -655,8 +670,8 @@ class AtmosTwinService:
             "cpcb_category": cpcb_category(cur_sub),
             "dominant_pollutant": None,
             "sub_indices": None,
-            "primary_model": "LightGBM Quantile + CQR / Wind-Aware ST-GNN Ensemble",
-            "uncertainty_method": "CQR + Split Conformal (90% Target Coverage)",
+            "primary_model": "Hybrid Ensemble (LightGBM + Wind-Aware ST-GNN)",
+            "uncertainty_method": "Causal Adaptive Conformal + CQR (90% Target Coverage)",
             "key_horizons": key_horizons,
             "hourly_series": hourly_series,
             "benchmark_reference": {

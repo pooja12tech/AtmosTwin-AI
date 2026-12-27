@@ -115,3 +115,55 @@ def compute_interval_metrics(
         "mpiw": float(np.mean(width)),
         "winkler_score": float(np.mean(winkler)),
     }
+
+
+def apply_causal_aci_calibration(
+    y_true_test: np.ndarray,
+    y_pred_test: np.ndarray,
+    cal_residuals: np.ndarray,
+    horizon_hours: int,
+    n_stations: int = 22,
+    alpha: float = 0.10,
+    gamma: float = 0.005,
+    window_origins: int = 960,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Causal Rolling Split Conformal + Adaptive Conformal Inference (Gibbs & Candes 2021).
+
+    Strictly causal: at test origin `t`, only residuals from targets observed at or
+    before `t` (i.e. origins `<= t - horizon_hours`) are added to the rolling window
+    and used to update the adaptive miscoverage rate `alpha_t`. Zero test leakage.
+    """
+    t_total = len(y_true_test) // n_stations
+    y_mat = y_true_test.reshape(t_total, n_stations).astype(np.float64)
+    p_mat = y_pred_test.reshape(t_total, n_stations).astype(np.float64)
+    err_mat = np.abs(y_mat - p_mat)
+
+    cal_err = np.asarray(cal_residuals, dtype=np.float64).reshape(-1)
+    max_buf = window_origins * n_stations
+    if len(cal_err) > max_buf:
+        cal_err = cal_err[-max_buf:]
+
+    buf = list(cal_err)
+    alpha_t = alpha
+    lo_mat = np.empty_like(p_mat)
+    hi_mat = np.empty_like(p_mat)
+
+    for t in range(t_total):
+        # Strictly reveal residuals only after their target timestamp (t_obs = t - h) has passed
+        reveal_idx = t - horizon_hours
+        if reveal_idx >= 0:
+            obs_errs = err_mat[reveal_idx]
+            prev_lo = lo_mat[reveal_idx]
+            prev_hi = hi_mat[reveal_idx]
+            miss_rate = float(np.mean((y_mat[reveal_idx] < prev_lo) | (y_mat[reveal_idx] > prev_hi)))
+            alpha_t = float(np.clip(alpha_t + gamma * (alpha - miss_rate), 0.01, 0.35))
+            buf.extend(obs_errs.tolist())
+            if len(buf) > max_buf:
+                buf = buf[-max_buf:]
+
+        level = float(np.clip((1.0 - alpha_t) * (1.0 + 1.0 / max(len(buf), 1)), 0.05, 0.999))
+        q_t = float(np.quantile(buf, level, method="higher"))
+        lo_mat[t] = np.maximum(0.0, p_mat[t] - q_t)
+        hi_mat[t] = p_mat[t] + q_t
+
+    return lo_mat.reshape(-1).astype(np.float32), hi_mat.reshape(-1).astype(np.float32)

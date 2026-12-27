@@ -1,177 +1,274 @@
 {
-  "generated_utc": "2026-12-17T10:17:38.798169+00:00",
-  "elapsed_seconds": 115.62,
+  "generated_utc": "2026-12-27T15:43:49.210229+00:00",
+  "elapsed_seconds": 257.3,
   "splits": {
-    "train_origins": 1359,
-    "val_origins": 264,
-    "test_origins": 264,
-    "train_start": "2026-09-21 00:00:00",
-    "train_end": "2026-11-16 14:00:00",
-    "val_start": "2026-11-19 15:00:00",
-    "val_end": "2026-11-30 14:00:00",
-    "test_start": "2026-12-03 15:00:00",
-    "test_end": "2026-12-14 14:00:00"
+    "train_origins": 6116,
+    "val_origins": 1189,
+    "test_origins": 1189,
+    "train_start": "2025-12-30 00:00:00",
+    "train_end": "2026-09-10 19:00:00",
+    "val_start": "2026-09-13 20:00:00",
+    "val_end": "2026-11-02 08:00:00",
+    "test_start": "2026-11-05 09:00:00",
+    "test_end": "2026-12-24 21:00:00"
+  },
+  "hybrid_weights": {
+    "+24h": {
+      "w_lgbm": 0.5128,
+      "w_gnn": 0.4872,
+      "q_hat": 37.1
+    },
+    "+48h": {
+      "w_lgbm": 0.3907,
+      "w_gnn": 0.6093,
+      "q_hat": 42.835
+    },
+    "+72h": {
+      "w_lgbm": 0.4908,
+      "w_gnn": 0.5092,
+      "q_hat": 45.087
+    }
   },
   "results": [
     {
       "model": "Persistence",
       "horizon": "+24h",
-      "rmse": 46.155,
-      "mae": 33.471,
-      "r2": 0.1259,
-      "coverage_pct": 82.28,
-      "mpiw": 121.66,
-      "winkler_score": 215.83
+      "rmse": 54.075,
+      "mae": 40.031,
+      "r2": 0.3198,
+      "coverage_pct": 68.84,
+      "mpiw": 93.77,
+      "winkler_score": 317.43
     },
     {
       "model": "Persistence",
       "horizon": "+48h",
-      "rmse": 62.162,
-      "mae": 48.433,
-      "r2": -0.8476,
-      "coverage_pct": 87.24,
-      "mpiw": 155.03,
-      "winkler_score": 258.38
+      "rmse": 71.86,
+      "mae": 53.344,
+      "r2": -0.2025,
+      "coverage_pct": 68.45,
+      "mpiw": 118.64,
+      "winkler_score": 431.12
     },
     {
       "model": "Persistence",
       "horizon": "+72h",
-      "rmse": 77.401,
-      "mae": 61.749,
-      "r2": -1.9247,
-      "coverage_pct": 82.99,
-      "mpiw": 184.14,
-      "winkler_score": 314.92
+      "rmse": 80.834,
+      "mae": 61.813,
+      "r2": -0.5305,
+      "coverage_pct": 62.85,
+      "mpiw": 129.09,
+      "winkler_score": 498.72
     },
     {
       "model": "LightGBM Quantile + CQR",
       "horizon": "+24h",
-      "rmse": 40.558,
-      "mae": 31.746,
-      "r2": 0.3251,
-      "coverage_pct": 97.19,
-      "mpiw": 181.25,
-      "winkler_score": 194.38
+      "rmse": 40.554,
+      "mae": 29.683,
+      "r2": 0.6174,
+      "coverage_pct": 86.78,
+      "mpiw": 120.04,
+      "winkler_score": 194.81
     },
     {
       "model": "LightGBM Quantile + CQR",
       "horizon": "+48h",
-      "rmse": 41.731,
-      "mae": 32.823,
-      "r2": 0.1673,
-      "coverage_pct": 97.73,
-      "mpiw": 203.53,
-      "winkler_score": 212.71
+      "rmse": 43.875,
+      "mae": 32.407,
+      "r2": 0.5517,
+      "coverage_pct": 83.76,
+      "mpiw": 124.39,
+      "winkler_score": 228.21
     },
     {
       "model": "LightGBM Quantile + CQR",
       "horizon": "+72h",
-      "rmse": 40.459,
-      "mae": 31.167,
-      "r2": 0.2009,
-      "coverage_pct": 96.16,
-      "mpiw": 200.07,
-      "winkler_score": 213.33
+      "rmse": 46.021,
+      "mae": 33.778,
+      "r2": 0.5039,
+      "coverage_pct": 84.28,
+      "mpiw": 129.45,
+      "winkler_score": 244.68
     },
     {
       "model": "Wind-Aware ST-GNN (Split Conf)",
       "horizon": "+24h",
-      "rmse": 51.99,
-      "mae": 38.603,
-      "r2": -0.109,
-      "coverage_pct": 95.18,
-      "mpiw": 190.57,
-      "winkler_score": 218.32
+      "rmse": 41.722,
+      "mae": 30.939,
+      "r2": 0.5951,
+      "coverage_pct": 70.71,
+      "mpiw": 75.91,
+      "winkler_score": 228.98
     },
     {
-      "model": "Wind-Aware ST-GNN (Adaptive Conf)",
+      "model": "Wind-Aware ST-GNN (Causal ACI)",
       "horizon": "+24h",
-      "rmse": 51.99,
-      "mae": 38.603,
-      "r2": -0.109,
-      "coverage_pct": 90.19,
-      "mpiw": 204.11,
-      "winkler_score": 264.48
+      "rmse": 41.722,
+      "mae": 30.939,
+      "r2": 0.5951,
+      "coverage_pct": 86.82,
+      "mpiw": 118.83,
+      "winkler_score": 188.01
     },
     {
       "model": "Wind-Aware ST-GNN (Split Conf)",
       "horizon": "+48h",
-      "rmse": 54.278,
-      "mae": 41.334,
-      "r2": -0.4086,
-      "coverage_pct": 95.35,
-      "mpiw": 203.04,
-      "winkler_score": 233.32
+      "rmse": 47.642,
+      "mae": 35.56,
+      "r2": 0.4715,
+      "coverage_pct": 70.26,
+      "mpiw": 89.68,
+      "winkler_score": 260.63
     },
     {
-      "model": "Wind-Aware ST-GNN (Adaptive Conf)",
+      "model": "Wind-Aware ST-GNN (Causal ACI)",
       "horizon": "+48h",
-      "rmse": 54.278,
-      "mae": 41.334,
-      "r2": -0.4086,
-      "coverage_pct": 94.08,
-      "mpiw": 235.11,
-      "winkler_score": 304.26
+      "rmse": 47.642,
+      "mae": 35.56,
+      "r2": 0.4715,
+      "coverage_pct": 85.53,
+      "mpiw": 135.5,
+      "winkler_score": 228.62
     },
     {
       "model": "Wind-Aware ST-GNN (Split Conf)",
       "horizon": "+72h",
-      "rmse": 39.459,
-      "mae": 32.096,
-      "r2": 0.2399,
-      "coverage_pct": 100.0,
-      "mpiw": 204.58,
-      "winkler_score": 204.58
+      "rmse": 48.716,
+      "mae": 34.817,
+      "r2": 0.4441,
+      "coverage_pct": 74.96,
+      "mpiw": 94.72,
+      "winkler_score": 261.21
     },
     {
-      "model": "Wind-Aware ST-GNN (Adaptive Conf)",
+      "model": "Wind-Aware ST-GNN (Causal ACI)",
       "horizon": "+72h",
-      "rmse": 39.459,
-      "mae": 32.096,
-      "r2": 0.2399,
-      "coverage_pct": 99.28,
-      "mpiw": 228.22,
-      "winkler_score": 229.8
+      "rmse": 48.716,
+      "mae": 34.817,
+      "r2": 0.4441,
+      "coverage_pct": 86.87,
+      "mpiw": 145.41,
+      "winkler_score": 253.84
+    },
+    {
+      "model": "Hybrid Ensemble (LightGBM + ST-GNN)",
+      "horizon": "+24h",
+      "rmse": 39.759,
+      "mae": 29.368,
+      "r2": 0.6323,
+      "coverage_pct": 87.58,
+      "mpiw": 112.76,
+      "winkler_score": 177.08
+    },
+    {
+      "model": "Hybrid Ensemble (Static Split Conf)",
+      "horizon": "+24h",
+      "rmse": 39.759,
+      "mae": 29.368,
+      "r2": 0.6323,
+      "coverage_pct": 71.66,
+      "mpiw": 74.18,
+      "winkler_score": 214.03
+    },
+    {
+      "model": "Hybrid Ensemble (LightGBM + ST-GNN)",
+      "horizon": "+48h",
+      "rmse": 44.436,
+      "mae": 33.01,
+      "r2": 0.5402,
+      "coverage_pct": 86.1,
+      "mpiw": 129.45,
+      "winkler_score": 208.05
+    },
+    {
+      "model": "Hybrid Ensemble (Static Split Conf)",
+      "horizon": "+48h",
+      "rmse": 44.436,
+      "mae": 33.01,
+      "r2": 0.5402,
+      "coverage_pct": 71.8,
+      "mpiw": 85.66,
+      "winkler_score": 237.94
+    },
+    {
+      "model": "Hybrid Ensemble (LightGBM + ST-GNN)",
+      "horizon": "+72h",
+      "rmse": 45.583,
+      "mae": 32.699,
+      "r2": 0.5133,
+      "coverage_pct": 87.39,
+      "mpiw": 134.72,
+      "winkler_score": 226.12
+    },
+    {
+      "model": "Hybrid Ensemble (Static Split Conf)",
+      "horizon": "+72h",
+      "rmse": 45.583,
+      "mae": 32.699,
+      "r2": 0.5133,
+      "coverage_pct": 74.67,
+      "mpiw": 90.16,
+      "winkler_score": 238.6
     },
     {
       "model": "Persistence",
       "horizon": "Mean (24-72h)",
-      "rmse": 61.906,
-      "mae": 47.885,
-      "r2": -0.8821,
-      "coverage_pct": 84.17,
-      "mpiw": 153.61,
-      "winkler_score": 263.05
+      "rmse": 68.923,
+      "mae": 51.729,
+      "r2": -0.1377,
+      "coverage_pct": 66.71,
+      "mpiw": 113.83,
+      "winkler_score": 415.76
     },
     {
       "model": "LightGBM Quantile + CQR",
       "horizon": "Mean (24-72h)",
-      "rmse": 40.916,
-      "mae": 31.912,
-      "r2": 0.2311,
-      "coverage_pct": 97.03,
-      "mpiw": 194.95,
-      "winkler_score": 206.81
+      "rmse": 43.483,
+      "mae": 31.956,
+      "r2": 0.5577,
+      "coverage_pct": 84.94,
+      "mpiw": 124.63,
+      "winkler_score": 222.57
     },
     {
       "model": "Wind-Aware ST-GNN (Split Conf)",
       "horizon": "Mean (24-72h)",
-      "rmse": 48.576,
-      "mae": 37.344,
-      "r2": -0.0926,
-      "coverage_pct": 96.84,
-      "mpiw": 199.4,
-      "winkler_score": 218.74
+      "rmse": 46.027,
+      "mae": 33.772,
+      "r2": 0.5036,
+      "coverage_pct": 71.98,
+      "mpiw": 86.77,
+      "winkler_score": 250.27
     },
     {
-      "model": "Wind-Aware ST-GNN (Adaptive Conf)",
+      "model": "Wind-Aware ST-GNN (Causal ACI)",
       "horizon": "Mean (24-72h)",
-      "rmse": 48.576,
-      "mae": 37.344,
-      "r2": -0.0926,
-      "coverage_pct": 94.51,
-      "mpiw": 222.48,
-      "winkler_score": 266.18
+      "rmse": 46.027,
+      "mae": 33.772,
+      "r2": 0.5036,
+      "coverage_pct": 86.41,
+      "mpiw": 133.25,
+      "winkler_score": 223.49
+    },
+    {
+      "model": "Hybrid Ensemble (LightGBM + ST-GNN)",
+      "horizon": "Mean (24-72h)",
+      "rmse": 43.259,
+      "mae": 31.692,
+      "r2": 0.5619,
+      "coverage_pct": 87.02,
+      "mpiw": 125.64,
+      "winkler_score": 203.75
+    },
+    {
+      "model": "Hybrid Ensemble (Static Split Conf)",
+      "horizon": "Mean (24-72h)",
+      "rmse": 43.259,
+      "mae": 31.692,
+      "r2": 0.5619,
+      "coverage_pct": 72.71,
+      "mpiw": 83.33,
+      "winkler_score": 230.19
     }
   ],
   "shap_global": {
@@ -179,231 +276,231 @@
       {
         "feature": "pm25_lag_0",
         "label": "Current PM2.5 (t)",
-        "mean_abs_shap": 7.527
+        "mean_abs_shap": 16.025
       },
       {
-        "feature": "fut24_mean_boundary_layer_height",
-        "label": "24h Mean Forecast BLH (m)",
-        "mean_abs_shap": 4.99
-      },
-      {
-        "feature": "orig_wind_u",
-        "label": "Origin Zonal Wind (u)",
-        "mean_abs_shap": 4.095
-      },
-      {
-        "feature": "fut_boundary_layer_height",
-        "label": "Forecast Boundary Layer Height (m)",
-        "mean_abs_shap": 3.4
-      },
-      {
-        "feature": "fut24_mean_precipitation",
-        "label": "24h Mean Forecast Precipitation",
-        "mean_abs_shap": 3.127
-      },
-      {
-        "feature": "fut_upwind_ventilation",
-        "label": "Forecast Upwind Ventilation",
-        "mean_abs_shap": 2.713
+        "feature": "fut24_mean_ventilation_index",
+        "label": "24h Mean Forecast Ventilation",
+        "mean_abs_shap": 13.817
       },
       {
         "feature": "pm25_lag_1",
         "label": "PM2.5 (t-1h)",
-        "mean_abs_shap": 2.555
+        "mean_abs_shap": 4.652
       },
       {
-        "feature": "pm25_roll24_mean",
-        "label": "24h Rolling Mean PM2.5",
-        "mean_abs_shap": 2.387
+        "feature": "fut_upwind_ventilation",
+        "label": "Forecast Upwind Ventilation",
+        "mean_abs_shap": 4.453
       },
       {
-        "feature": "pm25_roll72_std",
-        "label": "72h Rolling Std PM2.5",
-        "mean_abs_shap": 2.361
+        "feature": "pm25_lag_24",
+        "label": "PM2.5 (t-24h)",
+        "mean_abs_shap": 3.358
       },
       {
-        "feature": "pm25_roll24_std",
-        "label": "24h Rolling Std PM2.5",
-        "mean_abs_shap": 2.292
+        "feature": "fut24_mean_wind_speed_10m",
+        "label": "24h Mean Forecast Wind Speed",
+        "mean_abs_shap": 2.568
       },
       {
-        "feature": "pm10_t0",
-        "label": "Origin PM10 (t)",
-        "mean_abs_shap": 1.871
+        "feature": "fut24_mean_boundary_layer_height",
+        "label": "24h Mean Forecast BLH (m)",
+        "mean_abs_shap": 2.257
       },
       {
-        "feature": "orig_temperature_2m",
-        "label": "Origin Temperature (\u00b0C)",
-        "mean_abs_shap": 1.758
+        "feature": "carbon_monoxide_lag24",
+        "label": "Carbon Monoxide Lag24",
+        "mean_abs_shap": 2.097
       },
       {
-        "feature": "sulphur_dioxide_t0",
-        "label": "Origin SO2 (t)",
-        "mean_abs_shap": 1.524
+        "feature": "fut24_mean_precipitation",
+        "label": "24h Mean Forecast Precipitation",
+        "mean_abs_shap": 1.892
       },
       {
-        "feature": "ozone_lag24",
-        "label": "Origin O3 (t-24h)",
-        "mean_abs_shap": 1.48
+        "feature": "fut_boundary_layer_height",
+        "label": "Forecast Boundary Layer Height (m)",
+        "mean_abs_shap": 1.716
       },
       {
         "feature": "pm25_lag_72",
         "label": "PM2.5 (t-72h)",
-        "mean_abs_shap": 1.404
-      }
-    ],
-    "+48h": [
-      {
-        "feature": "fut_boundary_layer_height",
-        "label": "Forecast Boundary Layer Height (m)",
-        "mean_abs_shap": 7.223
+        "mean_abs_shap": 1.69
       },
       {
-        "feature": "fut24_mean_boundary_layer_height",
-        "label": "24h Mean Forecast BLH (m)",
-        "mean_abs_shap": 4.335
-      },
-      {
-        "feature": "fut24_mean_precipitation",
-        "label": "24h Mean Forecast Precipitation",
-        "mean_abs_shap": 3.852
-      },
-      {
-        "feature": "fut_upwind_ventilation",
-        "label": "Forecast Upwind Ventilation",
-        "mean_abs_shap": 2.97
-      },
-      {
-        "feature": "pm25_roll24_std",
-        "label": "24h Rolling Std PM2.5",
-        "mean_abs_shap": 2.813
-      },
-      {
-        "feature": "orig_wind_u",
-        "label": "Origin Zonal Wind (u)",
-        "mean_abs_shap": 2.567
-      },
-      {
-        "feature": "pm25_lag_0",
-        "label": "Current PM2.5 (t)",
-        "mean_abs_shap": 2.408
-      },
-      {
-        "feature": "pm25_roll24_mean",
-        "label": "24h Rolling Mean PM2.5",
-        "mean_abs_shap": 1.928
-      },
-      {
-        "feature": "orig_boundary_layer_height",
-        "label": "Origin Boundary Layer Height (m)",
-        "mean_abs_shap": 1.771
-      },
-      {
-        "feature": "fut_dow_sin",
-        "label": "Weekly Cycle (sin)",
-        "mean_abs_shap": 1.754
-      },
-      {
-        "feature": "fut24_mean_relative_humidity_2m",
-        "label": "24h Mean Forecast Humidity (%)",
-        "mean_abs_shap": 1.537
-      },
-      {
-        "feature": "city_mean_pm25_t0",
-        "label": "Delhi City-Wide Mean PM2.5 (t)",
-        "mean_abs_shap": 1.433
-      },
-      {
-        "feature": "orig_surface_pressure",
-        "label": "Orig Surface Pressure",
-        "mean_abs_shap": 1.393
-      },
-      {
-        "feature": "nitrogen_dioxide_t0",
-        "label": "Origin NO2 (t)",
-        "mean_abs_shap": 1.307
-      },
-      {
-        "feature": "latitude",
-        "label": "Latitude",
-        "mean_abs_shap": 1.293
-      }
-    ],
-    "+72h": [
-      {
-        "feature": "fut_boundary_layer_height",
-        "label": "Forecast Boundary Layer Height (m)",
-        "mean_abs_shap": 8.39
-      },
-      {
-        "feature": "fut24_mean_relative_humidity_2m",
-        "label": "24h Mean Forecast Humidity (%)",
-        "mean_abs_shap": 3.096
-      },
-      {
-        "feature": "fut24_mean_precipitation",
-        "label": "24h Mean Forecast Precipitation",
-        "mean_abs_shap": 2.847
-      },
-      {
-        "feature": "fut_upwind_ventilation",
-        "label": "Forecast Upwind Ventilation",
-        "mean_abs_shap": 1.869
-      },
-      {
-        "feature": "fut24_mean_boundary_layer_height",
-        "label": "24h Mean Forecast BLH (m)",
-        "mean_abs_shap": 1.836
-      },
-      {
-        "feature": "pm25_roll72_std",
-        "label": "72h Rolling Std PM2.5",
-        "mean_abs_shap": 1.753
-      },
-      {
-        "feature": "orig_temperature_2m",
-        "label": "Origin Temperature (\u00b0C)",
-        "mean_abs_shap": 1.527
-      },
-      {
-        "feature": "fut_ventilation_index",
-        "label": "Forecast Ventilation Index",
-        "mean_abs_shap": 1.046
-      },
-      {
-        "feature": "orig_wind_u",
-        "label": "Origin Zonal Wind (u)",
-        "mean_abs_shap": 0.888
-      },
-      {
-        "feature": "ozone_t0",
-        "label": "Origin O3 (t)",
-        "mean_abs_shap": 0.82
-      },
-      {
-        "feature": "fut_temperature_2m",
-        "label": "Forecast Temperature (\u00b0C)",
-        "mean_abs_shap": 0.79
-      },
-      {
-        "feature": "fut_surface_pressure",
-        "label": "Forecast Surface Pressure (hPa)",
-        "mean_abs_shap": 0.7
-      },
-      {
-        "feature": "orig_surface_pressure",
-        "label": "Orig Surface Pressure",
-        "mean_abs_shap": 0.685
-      },
-      {
-        "feature": "pm10_t0",
-        "label": "Origin PM10 (t)",
-        "mean_abs_shap": 0.573
+        "feature": "fut_wind_u",
+        "label": "Forecast Zonal Wind (u)",
+        "mean_abs_shap": 1.454
       },
       {
         "feature": "pm25_roll72_mean",
         "label": "72h Rolling Mean PM2.5",
-        "mean_abs_shap": 0.552
+        "mean_abs_shap": 1.209
+      },
+      {
+        "feature": "pm25_roll72_std",
+        "label": "72h Rolling Std PM2.5",
+        "mean_abs_shap": 1.169
+      },
+      {
+        "feature": "ozone_t0",
+        "label": "Origin O3 (t)",
+        "mean_abs_shap": 1.111
+      }
+    ],
+    "+48h": [
+      {
+        "feature": "fut24_mean_ventilation_index",
+        "label": "24h Mean Forecast Ventilation",
+        "mean_abs_shap": 19.324
+      },
+      {
+        "feature": "pm25_lag_0",
+        "label": "Current PM2.5 (t)",
+        "mean_abs_shap": 9.648
+      },
+      {
+        "feature": "pm25_lag_72",
+        "label": "PM2.5 (t-72h)",
+        "mean_abs_shap": 5.249
+      },
+      {
+        "feature": "fut_upwind_ventilation",
+        "label": "Forecast Upwind Ventilation",
+        "mean_abs_shap": 4.157
+      },
+      {
+        "feature": "pm25_lag_1",
+        "label": "PM2.5 (t-1h)",
+        "mean_abs_shap": 3.77
+      },
+      {
+        "feature": "fut24_mean_precipitation",
+        "label": "24h Mean Forecast Precipitation",
+        "mean_abs_shap": 2.892
+      },
+      {
+        "feature": "ozone_lag24",
+        "label": "Origin O3 (t-24h)",
+        "mean_abs_shap": 2.393
+      },
+      {
+        "feature": "fut24_mean_wind_speed_10m",
+        "label": "24h Mean Forecast Wind Speed",
+        "mean_abs_shap": 2.353
+      },
+      {
+        "feature": "fut24_mean_relative_humidity_2m",
+        "label": "24h Mean Forecast Humidity (%)",
+        "mean_abs_shap": 2.307
+      },
+      {
+        "feature": "fut_boundary_layer_height",
+        "label": "Forecast Boundary Layer Height (m)",
+        "mean_abs_shap": 1.939
+      },
+      {
+        "feature": "nitrogen_dioxide_lag24",
+        "label": "Nitrogen Dioxide Lag24",
+        "mean_abs_shap": 1.932
+      },
+      {
+        "feature": "fut24_mean_boundary_layer_height",
+        "label": "24h Mean Forecast BLH (m)",
+        "mean_abs_shap": 1.674
+      },
+      {
+        "feature": "orig_temperature_2m",
+        "label": "Origin Temperature (\u00b0C)",
+        "mean_abs_shap": 1.584
+      },
+      {
+        "feature": "pm25_roll72_mean",
+        "label": "72h Rolling Mean PM2.5",
+        "mean_abs_shap": 1.545
+      },
+      {
+        "feature": "carbon_monoxide_lag24",
+        "label": "Carbon Monoxide Lag24",
+        "mean_abs_shap": 1.496
+      }
+    ],
+    "+72h": [
+      {
+        "feature": "fut24_mean_ventilation_index",
+        "label": "24h Mean Forecast Ventilation",
+        "mean_abs_shap": 16.97
+      },
+      {
+        "feature": "pm25_lag_0",
+        "label": "Current PM2.5 (t)",
+        "mean_abs_shap": 6.323
+      },
+      {
+        "feature": "pm25_lag_48",
+        "label": "PM2.5 (t-48h)",
+        "mean_abs_shap": 5.577
+      },
+      {
+        "feature": "fut24_mean_precipitation",
+        "label": "24h Mean Forecast Precipitation",
+        "mean_abs_shap": 4.627
+      },
+      {
+        "feature": "fut_upwind_ventilation",
+        "label": "Forecast Upwind Ventilation",
+        "mean_abs_shap": 4.169
+      },
+      {
+        "feature": "ozone_t0",
+        "label": "Origin O3 (t)",
+        "mean_abs_shap": 3.101
+      },
+      {
+        "feature": "fut24_mean_relative_humidity_2m",
+        "label": "24h Mean Forecast Humidity (%)",
+        "mean_abs_shap": 2.996
+      },
+      {
+        "feature": "fut24_mean_boundary_layer_height",
+        "label": "24h Mean Forecast BLH (m)",
+        "mean_abs_shap": 2.784
+      },
+      {
+        "feature": "pm25_lag_72",
+        "label": "PM2.5 (t-72h)",
+        "mean_abs_shap": 2.53
+      },
+      {
+        "feature": "orig_temperature_2m",
+        "label": "Origin Temperature (\u00b0C)",
+        "mean_abs_shap": 2.251
+      },
+      {
+        "feature": "pm25_roll72_mean",
+        "label": "72h Rolling Mean PM2.5",
+        "mean_abs_shap": 2.182
+      },
+      {
+        "feature": "fut24_mean_wind_speed_10m",
+        "label": "24h Mean Forecast Wind Speed",
+        "mean_abs_shap": 1.948
+      },
+      {
+        "feature": "nitrogen_dioxide_t0",
+        "label": "Origin NO2 (t)",
+        "mean_abs_shap": 1.756
+      },
+      {
+        "feature": "fut_boundary_layer_height",
+        "label": "Forecast Boundary Layer Height (m)",
+        "mean_abs_shap": 1.556
+      },
+      {
+        "feature": "carbon_monoxide_t0",
+        "label": "Origin CO (t)",
+        "mean_abs_shap": 1.495
       }
     ]
   }

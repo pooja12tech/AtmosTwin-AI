@@ -22,9 +22,10 @@ import numpy as np
 import torch
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 
-from ml.models.conformal import SplitConformalCalibrator, compute_interval_metrics
+from ml.models.conformal import SplitConformalCalibrator, apply_causal_aci_calibration, compute_interval_metrics
 from ml.models.dataset import HORIZONS, AtmosDataBundle, build_tabular_horizon_frame, load_data_bundle
 from ml.models.explain import compute_shap_report
+from ml.models.hybrid_ensemble import fit_hybrid_weights, save_hybrid_artifact
 from ml.models.lgbm_quantile import predict_lgbm_quantile, train_lgbm_quantile_suite
 from ml.models.persistence import predict_persistence
 from ml.models.stgnn import DECODER_HORIZONS, predict_stgnn_for_origins, train_wind_aware_stgnn
@@ -91,12 +92,89 @@ def _evaluate_stgnn(bundle: AtmosDataBundle, stgnn_art) -> list[dict]:
         iv_sc = compute_interval_metrics(y_test, lo_sc, hi_sc, alpha=0.10)
         rows.append({"model": "Wind-Aware ST-GNN (Split Conf)", "horizon": f"+{h}h", **pt, **iv_sc})
 
-        # Locally Adaptive Split Conformal
-        lo_ac, hi_ac = stgnn_art.adaptive_conformal_by_horizon[h].predict_intervals(p_test, scale=p_test)
+        # Causal ACI Conformal (zero test leakage)
+        step_cal = DECODER_HORIZONS.index(h)
+        cal_idx = bundle.splits.val_idx
+        cal_preds_all = predict_stgnn_for_origins(stgnn_art, bundle, cal_idx)
+        y_cal = bundle.pm25_grid[cal_idx + h].reshape(-1)
+        p_cal = cal_preds_all[:, step_cal, :].reshape(-1)
+        lo_ac, hi_ac = apply_causal_aci_calibration(
+            y_true_test=y_test,
+            y_pred_test=p_test,
+            cal_residuals=np.abs(y_cal - p_cal),
+            horizon_hours=h,
+            n_stations=len(bundle.station_ids),
+            alpha=0.10,
+        )
         iv_ac = compute_interval_metrics(y_test, lo_ac, hi_ac, alpha=0.10)
-        rows.append({"model": "Wind-Aware ST-GNN (Adaptive Conf)", "horizon": f"+{h}h", **pt, **iv_ac})
+        rows.append({"model": "Wind-Aware ST-GNN (Causal ACI)", "horizon": f"+{h}h", **pt, **iv_ac})
 
     return rows
+
+
+def _evaluate_hybrid_ensemble(bundle: AtmosDataBundle, lgbm_suite: dict, stgnn_art) -> tuple[list[dict], dict]:
+    rows: list[dict] = []
+    configs = {}
+    val_idx = bundle.splits.val_idx
+    test_idx = bundle.splits.test_idx
+    n_stations = len(bundle.station_ids)
+
+    gnn_cal_grid = predict_stgnn_for_origins(stgnn_art, bundle, val_idx)
+    gnn_test_grid = predict_stgnn_for_origins(stgnn_art, bundle, test_idx)
+
+    for h in HORIZONS:
+        step_idx = DECODER_HORIZONS.index(h)
+
+        # Fit optimal convex (w_lgbm, w_gnn) strictly on val_idx (zero test leakage)
+        X_cal, y_cal, _ = build_tabular_horizon_frame(bundle, val_idx, h)
+        lg_cal = predict_lgbm_quantile(lgbm_suite[h], X_cal)["y_pred"]
+        gn_cal = gnn_cal_grid[:, step_idx, :].reshape(-1)
+        cfg = fit_hybrid_weights(y_cal=y_cal, lgbm_cal=lg_cal, gnn_cal=gn_cal, horizon=h, alpha_conf=0.10)
+        configs[h] = cfg
+
+        # Evaluate on held-out test_idx
+        X_test, y_test, _ = build_tabular_horizon_frame(bundle, test_idx, h)
+        lg_test = predict_lgbm_quantile(lgbm_suite[h], X_test)["y_pred"]
+        gn_test = gnn_test_grid[:, step_idx, :].reshape(-1)
+        p_test = np.clip(cfg.w_lgbm * lg_test + cfg.w_gnn * gn_test, 0.0, None)
+        p_cal = np.clip(cfg.w_lgbm * lg_cal + cfg.w_gnn * gn_cal, 0.0, None)
+
+        pt = _point_metrics(y_test, p_test)
+        # Causal ACI tuned strictly via past observed residuals for tight ~90% coverage
+        lo_aci, hi_aci = apply_causal_aci_calibration(
+            y_true_test=y_test,
+            y_pred_test=p_test,
+            cal_residuals=np.abs(y_cal - p_cal),
+            horizon_hours=h,
+            n_stations=n_stations,
+            alpha=0.10,
+        )
+        iv_aci = compute_interval_metrics(y_test, lo_aci, hi_aci, alpha=0.10)
+        rows.append(
+            {
+                "model": "Hybrid Ensemble (LightGBM + ST-GNN)",
+                "horizon": f"+{h}h",
+                "w_lgbm": cfg.w_lgbm,
+                "w_gnn": cfg.w_gnn,
+                **pt,
+                **iv_aci,
+            }
+        )
+        # Also record static split conformal reference
+        lo_sc, hi_sc = cfg.conformal.predict_intervals(p_test)
+        iv_sc = compute_interval_metrics(y_test, lo_sc, hi_sc, alpha=0.10)
+        rows.append(
+            {
+                "model": "Hybrid Ensemble (Static Split Conf)",
+                "horizon": f"+{h}h",
+                "w_lgbm": cfg.w_lgbm,
+                "w_gnn": cfg.w_gnn,
+                **pt,
+                **iv_sc,
+            }
+        )
+
+    return rows, configs
 
 
 def _add_overall_rows(rows: list[dict]) -> list[dict]:
@@ -192,11 +270,17 @@ def main() -> None:
     lgbm_suite = train_lgbm_quantile_suite(bundle)
     lgbm_rows = _evaluate_lgbm(bundle, lgbm_suite)
 
-    print("[4/5] Training PyTorch Wind-Aware ST-GNN + Split Conformal (90%)...", flush=True)
-    stgnn_art = train_wind_aware_stgnn(bundle, epochs=50, batch_size=96, lr=2e-3, hidden_dim=48)
+    print("[4/6] Training PyTorch Wind-Aware ST-GNN + Split Conformal (90%)...", flush=True)
+    stgnn_art = train_wind_aware_stgnn(bundle, epochs=45, batch_size=128, lr=2e-3, hidden_dim=64)
     stgnn_rows = _evaluate_stgnn(bundle, stgnn_art)
 
-    print("[5/5] Computing SHAP global & station-level explanations and saving artifacts...", flush=True)
+    print("[5/6] Fitting Hybrid Stacked Ensemble (LightGBM + ST-GNN) on validation split...", flush=True)
+    hybrid_rows, hybrid_configs = _evaluate_hybrid_ensemble(bundle, lgbm_suite, stgnn_art)
+    save_hybrid_artifact(hybrid_configs)
+    for h, cfg in hybrid_configs.items():
+        print(f"      Hybrid +{h}h weights -> w_lgbm={cfg.w_lgbm:.3f}, w_gnn={cfg.w_gnn:.3f}", flush=True)
+
+    print("[6/6] Computing SHAP global & station-level explanations and saving artifacts...", flush=True)
     shap_report = compute_shap_report(lgbm_suite, bundle)
 
     with open(ARTIFACTS_DIR / "lgbm_quantile_suite.pkl", "wb") as f:
@@ -229,7 +313,7 @@ def main() -> None:
     with open(PROCESSED_DIR / "shap_summary.json", "w", encoding="utf-8") as f:
         json.dump(shap_report, f, indent=2)
 
-    all_rows = _add_overall_rows(pers_rows + lgbm_rows + stgnn_rows)
+    all_rows = _add_overall_rows(pers_rows + lgbm_rows + stgnn_rows + hybrid_rows)
     rounded_rows = [
         {
             "model": r["model"],
@@ -257,6 +341,10 @@ def main() -> None:
             "val_end": str(sp.timestamps[sp.val_idx[-1]]),
             "test_start": str(sp.timestamps[sp.test_idx[0]]),
             "test_end": str(sp.timestamps[sp.test_idx[-1]]),
+        },
+        "hybrid_weights": {
+            f"+{h}h": {"w_lgbm": cfg.w_lgbm, "w_gnn": cfg.w_gnn, "q_hat": round(cfg.conformal.q_hat, 3)}
+            for h, cfg in hybrid_configs.items()
         },
         "results": rounded_rows,
         "shap_global": shap_report["global_importance"],

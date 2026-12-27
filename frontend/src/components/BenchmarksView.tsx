@@ -23,13 +23,15 @@ export function BenchmarksView({ rows, globalDrivers24h, splits }: BenchmarksVie
 
   const rmseChartData = ["+24h", "+48h", "+72h"].map((h) => {
     const pers = horizonRows.find((r) => r.horizon === h && r.model === "Persistence");
-    const lgbm = horizonRows.find((r) => r.horizon === h && r.model.includes("LightGBM"));
-    const gnn = horizonRows.find((r) => r.horizon === h && r.model.includes("Split Conf"));
+    const lgbm = horizonRows.find((r) => r.horizon === h && r.model === "LightGBM Quantile + CQR");
+    const gnn = horizonRows.find((r) => r.horizon === h && r.model.startsWith("Wind-Aware ST-GNN"));
+    const hyb = horizonRows.find((r) => r.horizon === h && r.model === "Hybrid Ensemble (LightGBM + ST-GNN)");
     return {
       horizon: h,
       Persistence: pers?.rmse ?? 0,
       "LightGBM + CQR": lgbm?.rmse ?? 0,
       "Wind-Aware ST-GNN": gnn?.rmse ?? 0,
+      "Hybrid Ensemble": hyb?.rmse ?? 0,
     };
   });
 
@@ -41,8 +43,11 @@ export function BenchmarksView({ rows, globalDrivers24h, splits }: BenchmarksVie
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto pr-1">
       {/* Summary Header Cards */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {meanRows.slice(0, 3).map((r) => (
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        {meanRows
+          .filter((r) => !r.model.includes("Static Split Conf") && !r.model.includes("Split Conf"))
+          .slice(0, 4)
+          .map((r) => (
           <div key={r.model} className="rounded-xl border border-slate-800 bg-slate-900/65 p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-white">{r.model}</span>
@@ -82,7 +87,8 @@ export function BenchmarksView({ rows, globalDrivers24h, splits }: BenchmarksVie
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Bar dataKey="Persistence" fill="#64748b" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="Wind-Aware ST-GNN" fill="#a855f7" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="LightGBM + CQR" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="LightGBM + CQR" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Hybrid Ensemble" fill="#10b981" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
