@@ -1,0 +1,96 @@
+"""Pydantic v2 request and response schemas for the AtmosTwin AI FastAPI backend."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class PolicyInput(BaseModel):
+    """Policy intervention sliders for What-If simulation."""
+
+    traffic_reduction_pct: float = Field(0.0, ge=0.0, le=50.0)
+    ev_adoption_pct: float = Field(0.0, ge=0.0, le=80.0)
+    diesel_restriction_pct: float = Field(0.0, ge=0.0, le=100.0)
+    building_efficiency_pct: float = Field(0.0, ge=0.0, le=45.0)
+    solar_grid_shift_pct: float = Field(0.0, ge=0.0, le=75.0)
+    urban_trees_thousands: float = Field(0.0, ge=0.0, le=500.0)
+
+
+class OptimizeRequest(BaseModel):
+    """Constraint inputs for NSGA-II policy optimization."""
+
+    max_budget_inr_crore: float = Field(4500.0, ge=200.0, le=15000.0)
+    max_mobility_loss_pct: float = Field(20.0, ge=1.0, le=60.0)
+    pop_size: int = Field(70, ge=20, le=200)
+    n_gen: int = Field(80, ge=20, le=200)
+
+
+class RefreshDataRequest(BaseModel):
+    """Optional parameters for refreshing Open-Meteo ingestion + spatial wind graph."""
+
+    past_days: int = Field(90, ge=7, le=92)
+    forecast_days: int = Field(3, ge=1, le=5)
+
+
+class ChatRequest(BaseModel):
+    """Request payload for the tool-grounded AI reasoning assistant."""
+
+    message: str = Field(..., min_length=1, max_length=2000)
+    station_id: str | None = Field(default="DL_ANAND_VIHAR")
+    policy: PolicyInput | None = None
+    max_budget_inr_crore: float | None = Field(default=None, ge=200.0, le=15000.0)
+    max_mobility_loss_pct: float | None = Field(default=None, ge=1.0, le=60.0)
+
+
+class HealthResponse(BaseModel):
+    status: str
+    service: str
+    stations_count: int
+    duckdb_hourly_rows: int
+    latest_observed_ts: str
+    models_loaded: dict[str, bool]
+    llm_provider: str
+
+
+class StationsResponse(BaseModel):
+    latest_observed_ts: str
+    city_summary: dict[str, Any]
+    stations: list[dict[str, Any]]
+    wind_edges: list[dict[str, Any]]
+
+
+class ForecastResponse(BaseModel):
+    station: dict[str, Any]
+    origin_ts: str
+    primary_model: str
+    uncertainty_method: str
+    key_horizons: list[dict[str, Any]]
+    hourly_series: list[dict[str, Any]]
+    benchmark_reference: dict[str, Any]
+
+
+class ExplainResponse(BaseModel):
+    station: dict[str, Any]
+    origin_ts: str
+    global_top_drivers: dict[str, list[dict[str, Any]]]
+    local_shap_by_horizon: dict[str, dict[str, Any]]
+    upwind_contributors: list[dict[str, Any]]
+
+
+class RefreshDataResponse(BaseModel):
+    status: str
+    total_rows: int
+    stations_count: int
+    edges_count: int
+    latest_observed_ts: str
+    historical_mean_pm25: float
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    provider: str
+    station_id: str | None
+    tool_calls_used: list[str]
+    grounded_facts: dict[str, Any]

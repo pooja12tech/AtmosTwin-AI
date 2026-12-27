@@ -1,0 +1,144 @@
+"""Integration tests for all AtmosTwin AI FastAPI endpoints."""
+
+from __future__ import annotations
+
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app.main import app
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_health_endpoint(client: TestClient) -> None:
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "ok"
+    assert data["stations_count"] == 22
+    assert data["duckdb_hourly_rows"] > 40_000
+    assert data["models_loaded"]["lgbm_quantile_cqr"] is True
+    assert data["models_loaded"]["wind_aware_stgnn"] is True
+
+
+def test_stations_endpoint(client: TestClient) -> None:
+    resp = client.get("/stations")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data["stations"]) == 22
+    assert len(data["wind_edges"]) == 300
+    assert "mean_pm25" in data["city_summary"]
+    assert "baseline_co2e_tonnes_day" in data["city_summary"]
+
+    sample = data["stations"][0]
+    for key in ("station_id", "latitude", "longitude", "equity_weight", "latest_pm25", "latest_cpcb_aqi"):
+        assert key in sample
+
+
+def test_forecast_endpoint_and_404(client: TestClient) -> None:
+    resp = client.get("/forecast/DL_ANAND_VIHAR")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["station"]["station_id"] == "DL_ANAND_VIHAR"
+    assert len(data["hourly_series"]) == 72
+    assert len(data["key_horizons"]) == 3
+
+    for pt in data["hourly_series"]:
+        assert 0.0 <= pt["lower_90"] <= pt["pm25_forecast"] <= pt["upper_90"]
+
+    bad = client.get("/forecast/DL_DOES_NOT_EXIST")
+    assert bad.status_code == 404
+
+
+def test_explain_endpoint(client: TestClient) -> None:
+    resp = client.get("/explain/DL_PATPARGANJ")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["station"]["station_id"] == "DL_PATPARGANJ"
+    assert "+24h" in data["local_shap_by_horizon"]
+    assert len(data["local_shap_by_horizon"]["+24h"]["top_drivers"]) >= 5
+    assert len(data["upwind_contributors"]) > 0
+    weights = [u["wind_edge_weight"] for u in data["upwind_contributors"]]
+    assert weights == sorted(weights, reverse=True)
+
+
+def test_simulate_endpoint(client: TestClient) -> None:
+    payload = {
+        "traffic_reduction_pct": 25.0,
+        "ev_adoption_pct": 45.0,
+        "diesel_restriction_pct": 70.0,
+        "building_efficiency_pct": 20.0,
+        "solar_grid_shift_pct": 35.0,
+        "urban_trees_thousands": 250.0,
+    }
+    resp = client.post("/simulate", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["co2e_reduction_tonnes_day"] > 0.0
+    assert data["equity_weighted_pm25_delta"] < 0.0
+    assert data["annual_cost_inr_crore"] > 0.0
+    assert len(data["station_impacts"]) == 22
+
+
+def test_optimize_endpoint(client: TestClient) -> None:
+    payload = {
+        "max_budget_inr_crore": 4500.0,
+        "max_mobility_loss_pct": 20.0,
+        "pop_size": 50,
+        "n_gen": 50,
+    }
+    resp = client.post("/optimize", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["pareto_count"] >= 5
+    assert set(data["bundles"].keys()) == {"Low-Cost", "Balanced", "Max-Equity"}
+    for bundle in data["bundles"].values():
+        assert bundle["annual_cost_inr_crore"] <= 4500.0 + 1e-4
+        assert bundle["mobility_loss_pct"] <= 20.0 + 1e-4
+
+
+def test_chat_endpoint_grounded(client: TestClient) -> None:
+    payload = {
+        "message": "Why is PM2.5 changing at Anand Vihar and what balanced policy bundle do you recommend within 4500 Cr?",
+        "station_id": "DL_ANAND_VIHAR",
+        "max_budget_inr_crore": 4500.0,
+        "max_mobility_loss_pct": 20.0,
+    }
+    resp = client.post("/chat", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data["reply"]) > 50
+    assert "get_forecast" in data["tool_calls_used"]
+    assert "get_explain" in data["tool_calls_used"]
+    assert "optimize_policy_portfolios" in data["tool_calls_used"]
+    assert "city_summary" in data["grounded_facts"]
+
+
+def test_refresh_data_endpoint(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Use existing processed tables as mock Open-Meteo payload so test is deterministic & fast
+    import backend.app.services as svc_mod
+    from ml.pipelines.fetch_delhi_data import AQ_VARS, WEATHER_VARS
+
+    env_df = pd.read_parquet("data/processed/delhi_hourly_env.parquet")
+    aq_cols = ["station_id", "timestamp"] + AQ_VARS
+    w_cols = ["station_id", "timestamp"] + WEATHER_VARS
+
+    monkeypatch.setattr(
+        svc_mod,
+        "fetch_open_meteo_series",
+        lambda past_days=90, forecast_days=3: (env_df[aq_cols].copy(), env_df[w_cols].copy()),
+    )
+    monkeypatch.setattr(svc_mod, "fetch_openaq_snapshot", lambda api_key: None)
+
+    resp = client.post("/refresh-data", json={"past_days": 90, "forecast_days": 3})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "refreshed"
+    assert data["stations_count"] == 22
+    assert data["edges_count"] == 300
+    assert data["total_rows"] == len(env_df)

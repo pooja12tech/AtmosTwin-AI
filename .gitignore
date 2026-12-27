@@ -1,0 +1,28 @@
+# Python
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environment & Secrets
+.env
+.env.local
+
+# Raw Downloads (processed Parquet/DuckDB artifacts ~8.8 MB are tracked for cloud deploy)
+data/raw/*
+!data/raw/.gitkeep
+ml/models/artifacts/*.pt
+ml/models/artifacts/*.pkl
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/

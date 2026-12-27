@@ -1,0 +1,386 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import DeckGL from "@deck.gl/react";
+import { ArcLayer, ColumnLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
+import { HeatmapLayer } from "@deck.gl/aggregation-layers";
+import * as maplibregl from "maplibre-gl";
+import { Layers, Wind, ShieldAlert, Flame, Eye } from "lucide-react";
+import type { SimulateResponse, Station, WindEdge } from "../types";
+
+interface DelhiMapProps {
+  stations: Station[];
+  windEdges: WindEdge[];
+  selectedStationId: string;
+  onSelectStation: (stationId: string) => void;
+  simulationResult?: SimulateResponse | null;
+}
+
+interface ViewState {
+  longitude: number;
+  latitude: number;
+  zoom: number;
+  pitch: number;
+  bearing: number;
+}
+
+const INITIAL_VIEW_STATE: ViewState = {
+  longitude: 77.175,
+  latitude: 28.645,
+  zoom: 10.45,
+  pitch: 48,
+  bearing: -14,
+};
+
+function aqiRgb(pm25: number): [number, number, number] {
+  if (pm25 <= 30) return [34, 197, 94]; // Good
+  if (pm25 <= 60) return [163, 230, 53]; // Satisfactory
+  if (pm25 <= 90) return [250, 204, 21]; // Moderate
+  if (pm25 <= 120) return [249, 115, 22]; // Poor
+  if (pm25 <= 250) return [239, 68, 68]; // Very Poor
+  return [192, 38, 211]; // Severe
+}
+
+export function DelhiMap({
+  stations,
+  windEdges,
+  selectedStationId,
+  onSelectStation,
+  simulationResult,
+}: DelhiMapProps) {
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const [viewState, setViewState] = useState<ViewState>(INITIAL_VIEW_STATE);
+
+  const [showColumns, setShowColumns] = useState(true);
+  const [showHeatmap, setShowHeatmap] = useState(true);
+  const [showWindArcs, setShowWindArcs] = useState(true);
+  const [showEquity, setShowEquity] = useState(true);
+  const [showSimulatedOverlay, setShowSimulatedOverlay] = useState(true);
+  const [windPulse, setWindPulse] = useState(0);
+  const [hoverInfo, setHoverInfo] = useState<{ x: number; y: number; station: Station; simPm?: number; delta?: number } | null>(null);
+
+  // Initialize MapLibre GL dark basemap behind Deck.gl
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+    const map = new maplibregl.Map({
+      container: mapContainerRef.current,
+      style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+      center: [INITIAL_VIEW_STATE.longitude, INITIAL_VIEW_STATE.latitude],
+      zoom: INITIAL_VIEW_STATE.zoom,
+      pitch: INITIAL_VIEW_STATE.pitch,
+      bearing: INITIAL_VIEW_STATE.bearing,
+      interactive: false,
+      attributionControl: false,
+    });
+    map.on("error", () => {
+      // Gracefully keep dark canvas if offline or tile host unreachable
+    });
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Sync MapLibre camera with Deck.gl ViewState
+  useEffect(() => {
+    if (!mapRef.current) return;
+    mapRef.current.jumpTo({
+      center: [viewState.longitude, viewState.latitude],
+      zoom: viewState.zoom,
+      bearing: viewState.bearing,
+      pitch: viewState.pitch,
+    });
+  }, [viewState]);
+
+  // Subtle animation loop for wind-transport arcs
+  useEffect(() => {
+    if (!showWindArcs) return;
+    let raf = 0;
+    const tick = (t: number) => {
+      setWindPulse((Math.sin(t / 450) + 1) * 0.5);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [showWindArcs]);
+
+  const simLookup = useMemo(() => {
+    const map = new Map<string, { simulated_pm25: number; pm25_delta: number }>();
+    if (simulationResult?.station_impacts) {
+      for (const item of simulationResult.station_impacts) {
+        map.set(item.station_id, { simulated_pm25: item.simulated_pm25, pm25_delta: item.pm25_delta });
+      }
+    }
+    return map;
+  }, [simulationResult]);
+
+  const stationMap = useMemo(() => {
+    const m = new Map<string, Station>();
+    for (const s of stations) m.set(s.station_id, s);
+    return m;
+  }, [stations]);
+
+  const activeWindArcs = useMemo(() => {
+    return windEdges
+      .filter((e) => e.wind_edge_weight >= 0.08 && stationMap.has(e.source_id) && stationMap.has(e.target_id))
+      .map((e) => {
+        const src = stationMap.get(e.source_id)!;
+        const tgt = stationMap.get(e.target_id)!;
+        return {
+          ...e,
+          sourcePosition: [src.longitude, src.latitude] as [number, number],
+          targetPosition: [tgt.longitude, tgt.latitude] as [number, number],
+          sourcePm: src.latest_pm25 ?? 60,
+        };
+      });
+  }, [windEdges, stationMap]);
+
+  const getStationDisplayPm = (s: Station) => {
+    const sim = showSimulatedOverlay ? simLookup.get(s.station_id) : undefined;
+    return sim ? sim.simulated_pm25 : (s.latest_pm25 ?? 60);
+  };
+
+  const layers = [
+    showHeatmap &&
+      new HeatmapLayer<Station>({
+        id: "pm25-heatmap",
+        data: stations,
+        getPosition: (d) => [d.longitude, d.latitude],
+        getWeight: (d) => getStationDisplayPm(d),
+        radiusPixels: 75,
+        intensity: 1.35,
+        threshold: 0.08,
+        opacity: 0.48,
+      }),
+
+    showEquity &&
+      new ScatterplotLayer<Station>({
+        id: "equity-rings",
+        data: stations,
+        pickable: false,
+        stroked: true,
+        filled: true,
+        radiusUnits: "meters",
+        getPosition: (d) => [d.longitude, d.latitude],
+        getRadius: (d) => 650 + d.equity_weight * 1450,
+        getFillColor: (d) =>
+          d.equity_weight >= 0.85 ? [168, 85, 247, 45] : [56, 189, 248, 22],
+        getLineColor: (d) =>
+          d.equity_weight >= 0.85 ? [192, 132, 252, 200] : [56, 189, 248, 95],
+        lineWidthMinPixels: 1.5,
+        updateTriggers: {
+          getRadius: [stations],
+        },
+      }),
+
+    showWindArcs &&
+      new ArcLayer({
+        id: "wind-transport-arcs",
+        data: activeWindArcs,
+        pickable: false,
+        getSourcePosition: (d: (typeof activeWindArcs)[number]) => d.sourcePosition,
+        getTargetPosition: (d: (typeof activeWindArcs)[number]) => d.targetPosition,
+        getWidth: (d: (typeof activeWindArcs)[number]) => 1.0 + d.wind_edge_weight * 3.8 + windPulse * 0.7,
+        getHeight: 0.35,
+        getSourceColor: (d: (typeof activeWindArcs)[number]) => [56, 189, 248, Math.round(70 + windPulse * 95 * Math.min(1, d.wind_edge_weight * 2))],
+        getTargetColor: (d: (typeof activeWindArcs)[number]) => [244, 114, 182, Math.round(90 + windPulse * 120 * Math.min(1, d.wind_edge_weight * 2))],
+        updateTriggers: {
+          getWidth: [windPulse],
+          getSourceColor: [windPulse],
+          getTargetColor: [windPulse],
+        },
+      }),
+
+    showColumns &&
+      new ColumnLayer<Station>({
+        id: "pm25-columns",
+        data: stations,
+        diskResolution: 14,
+        radius: 520,
+        extruded: true,
+        pickable: true,
+        elevationScale: 42,
+        getPosition: (d) => [d.longitude, d.latitude],
+        getElevation: (d) => getStationDisplayPm(d),
+        getFillColor: (d) => {
+          const rgb = aqiRgb(getStationDisplayPm(d));
+          const isSelected = d.station_id === selectedStationId;
+          return isSelected ? [255, 255, 255, 245] : [rgb[0], rgb[1], rgb[2], 215];
+        },
+        getLineColor: (d) => (d.station_id === selectedStationId ? [16, 185, 129, 255] : [15, 23, 42, 180]),
+        stroked: true,
+        lineWidthMinPixels: 1.5,
+        onClick: (info) => {
+          if (info.object) onSelectStation(info.object.station_id);
+        },
+        onHover: (info) => {
+          if (info.object) {
+            const sim = simLookup.get(info.object.station_id);
+            setHoverInfo({
+              x: info.x,
+              y: info.y,
+              station: info.object,
+              simPm: sim?.simulated_pm25,
+              delta: sim?.pm25_delta,
+            });
+          } else {
+            setHoverInfo(null);
+          }
+        },
+        updateTriggers: {
+          getElevation: [selectedStationId, simLookup, showSimulatedOverlay],
+          getFillColor: [selectedStationId, simLookup, showSimulatedOverlay],
+        },
+      }),
+
+    !showColumns &&
+      new ScatterplotLayer<Station>({
+        id: "station-dots",
+        data: stations,
+        pickable: true,
+        radiusUnits: "meters",
+        getPosition: (d) => [d.longitude, d.latitude],
+        getRadius: (d) => (d.station_id === selectedStationId ? 750 : 520),
+        getFillColor: (d) => {
+          const rgb = aqiRgb(getStationDisplayPm(d));
+          return [rgb[0], rgb[1], rgb[2], 230];
+        },
+        stroked: true,
+        getLineColor: [255, 255, 255, 220],
+        lineWidthMinPixels: 1.5,
+        onClick: (info) => {
+          if (info.object) onSelectStation(info.object.station_id);
+        },
+      }),
+
+    new TextLayer<Station>({
+      id: "station-labels",
+      data: stations,
+      pickable: false,
+      getPosition: (d) => [d.longitude, d.latitude],
+      getText: (d) => d.name,
+      getSize: 11,
+      getColor: (d) => (d.station_id === selectedStationId ? [110, 231, 183, 255] : [203, 213, 225, 210]),
+      getPixelOffset: [0, -18],
+      fontFamily: "Inter, sans-serif",
+      fontWeight: 600,
+    }),
+  ].filter(Boolean);
+
+  return (
+    <div className="relative h-full w-full overflow-hidden rounded-xl border border-slate-800/80 bg-[#070d18]">
+      <div ref={mapContainerRef} className="absolute inset-0 h-full w-full" />
+
+      <DeckGL
+        viewState={viewState}
+        controller={true}
+        onViewStateChange={(e) => setViewState(e.viewState as ViewState)}
+        layers={layers}
+        getCursor={({ isHovering }) => (isHovering ? "pointer" : "grab")}
+      />
+
+      {/* Layer Controls Overlay */}
+      <div className="pointer-events-auto absolute top-3 left-3 z-10 flex flex-col gap-1.5 rounded-xl border border-slate-700/70 bg-slate-950/85 p-2.5 backdrop-blur-md">
+        <div className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <Layers className="h-3.5 w-3.5 text-cyan-400" />
+          2.5D Digital Twin Layers
+        </div>
+        <button
+          onClick={() => setShowColumns((v) => !v)}
+          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+            showColumns ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-slate-900/80 text-slate-400 border border-slate-800"
+          }`}
+        >
+          <Eye className="h-3.5 w-3.5" /> 3D PM2.5 Columns
+        </button>
+        <button
+          onClick={() => setShowHeatmap((v) => !v)}
+          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+            showHeatmap ? "bg-orange-500/20 text-orange-300 border border-orange-500/40" : "bg-slate-900/80 text-slate-400 border border-slate-800"
+          }`}
+        >
+          <Flame className="h-3.5 w-3.5" /> Pollution Heatmap
+        </button>
+        <button
+          onClick={() => setShowWindArcs((v) => !v)}
+          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+            showWindArcs ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "bg-slate-900/80 text-slate-400 border border-slate-800"
+          }`}
+        >
+          <Wind className="h-3.5 w-3.5" /> Wind Graph Arcs ({activeWindArcs.length})
+        </button>
+        <button
+          onClick={() => setShowEquity((v) => !v)}
+          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+            showEquity ? "bg-purple-500/20 text-purple-300 border border-purple-500/40" : "bg-slate-900/80 text-slate-400 border border-slate-800"
+          }`}
+        >
+          <ShieldAlert className="h-3.5 w-3.5" /> Equity Hotspots
+        </button>
+        {simulationResult && (
+          <button
+            onClick={() => setShowSimulatedOverlay((v) => !v)}
+            className={`mt-0.5 flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+              showSimulatedOverlay
+                ? "bg-teal-500/25 text-teal-200 border border-teal-400/50"
+                : "bg-slate-900/80 text-slate-400 border border-slate-800"
+            }`}
+          >
+            <span>What-If Overlay</span>
+            <span>{showSimulatedOverlay ? "ON" : "OFF"}</span>
+          </button>
+        )}
+      </div>
+
+      {/* CPCB Legend */}
+      <div className="pointer-events-auto absolute bottom-3 left-3 z-10 rounded-xl border border-slate-700/70 bg-slate-950/85 px-3 py-2 text-[11px] backdrop-blur-md">
+        <div className="mb-1 font-semibold text-slate-300">PM2.5 (µg/m³) · CPCB Scale</div>
+        <div className="flex items-center gap-2 text-slate-400">
+          <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full bg-green-500" />≤30</span>
+          <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full bg-lime-400" />60</span>
+          <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full bg-yellow-400" />90</span>
+          <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full bg-orange-500" />120</span>
+          <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full bg-red-500" />250+</span>
+          <span className="ml-2 border-l border-slate-700 pl-2 text-purple-300">● High Equity Ring</span>
+        </div>
+      </div>
+
+      {/* Hover Tooltip */}
+      {hoverInfo && (
+        <div
+          className="pointer-events-none absolute z-20 w-60 rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-xs shadow-2xl backdrop-blur"
+          style={{ left: Math.min(hoverInfo.x + 12, 520), top: Math.max(hoverInfo.y - 20, 12) }}
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-white">{hoverInfo.station.name}</span>
+            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase text-cyan-300">
+              {hoverInfo.station.zone_type.replace("_", " ")}
+            </span>
+          </div>
+          <div className="mt-1.5 grid grid-cols-2 gap-y-1 text-[11px] text-slate-300">
+            <span>Observed PM2.5:</span>
+            <span className="text-right font-mono font-semibold text-amber-300">
+              {hoverInfo.station.latest_pm25?.toFixed(1)} µg/m³
+            </span>
+            {hoverInfo.simPm !== undefined && (
+              <>
+                <span>Simulated PM2.5:</span>
+                <span className="text-right font-mono font-semibold text-emerald-300">
+                  {hoverInfo.simPm.toFixed(1)} ({hoverInfo.delta?.toFixed(1)})
+                </span>
+              </>
+            )}
+            <span>CPCB AQI:</span>
+            <span className="text-right font-mono">{hoverInfo.station.latest_cpcb_aqi?.toFixed(0)}</span>
+            <span>Equity Weight:</span>
+            <span className="text-right font-mono text-purple-300">{hoverInfo.station.equity_weight.toFixed(3)}</span>
+            <span>Schools / Hosp:</span>
+            <span className="text-right font-mono">
+              {hoverInfo.station.schools_within_2_5km} / {hoverInfo.station.hospitals_within_2_5km}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

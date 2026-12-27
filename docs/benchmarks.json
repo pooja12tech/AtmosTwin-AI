@@ -1,0 +1,410 @@
+{
+  "generated_utc": "2026-12-17T10:17:38.798169+00:00",
+  "elapsed_seconds": 115.62,
+  "splits": {
+    "train_origins": 1359,
+    "val_origins": 264,
+    "test_origins": 264,
+    "train_start": "2026-09-21 00:00:00",
+    "train_end": "2026-11-16 14:00:00",
+    "val_start": "2026-11-19 15:00:00",
+    "val_end": "2026-11-30 14:00:00",
+    "test_start": "2026-12-03 15:00:00",
+    "test_end": "2026-12-14 14:00:00"
+  },
+  "results": [
+    {
+      "model": "Persistence",
+      "horizon": "+24h",
+      "rmse": 46.155,
+      "mae": 33.471,
+      "r2": 0.1259,
+      "coverage_pct": 82.28,
+      "mpiw": 121.66,
+      "winkler_score": 215.83
+    },
+    {
+      "model": "Persistence",
+      "horizon": "+48h",
+      "rmse": 62.162,
+      "mae": 48.433,
+      "r2": -0.8476,
+      "coverage_pct": 87.24,
+      "mpiw": 155.03,
+      "winkler_score": 258.38
+    },
+    {
+      "model": "Persistence",
+      "horizon": "+72h",
+      "rmse": 77.401,
+      "mae": 61.749,
+      "r2": -1.9247,
+      "coverage_pct": 82.99,
+      "mpiw": 184.14,
+      "winkler_score": 314.92
+    },
+    {
+      "model": "LightGBM Quantile + CQR",
+      "horizon": "+24h",
+      "rmse": 40.558,
+      "mae": 31.746,
+      "r2": 0.3251,
+      "coverage_pct": 97.19,
+      "mpiw": 181.25,
+      "winkler_score": 194.38
+    },
+    {
+      "model": "LightGBM Quantile + CQR",
+      "horizon": "+48h",
+      "rmse": 41.731,
+      "mae": 32.823,
+      "r2": 0.1673,
+      "coverage_pct": 97.73,
+      "mpiw": 203.53,
+      "winkler_score": 212.71
+    },
+    {
+      "model": "LightGBM Quantile + CQR",
+      "horizon": "+72h",
+      "rmse": 40.459,
+      "mae": 31.167,
+      "r2": 0.2009,
+      "coverage_pct": 96.16,
+      "mpiw": 200.07,
+      "winkler_score": 213.33
+    },
+    {
+      "model": "Wind-Aware ST-GNN (Split Conf)",
+      "horizon": "+24h",
+      "rmse": 51.99,
+      "mae": 38.603,
+      "r2": -0.109,
+      "coverage_pct": 95.18,
+      "mpiw": 190.57,
+      "winkler_score": 218.32
+    },
+    {
+      "model": "Wind-Aware ST-GNN (Adaptive Conf)",
+      "horizon": "+24h",
+      "rmse": 51.99,
+      "mae": 38.603,
+      "r2": -0.109,
+      "coverage_pct": 90.19,
+      "mpiw": 204.11,
+      "winkler_score": 264.48
+    },
+    {
+      "model": "Wind-Aware ST-GNN (Split Conf)",
+      "horizon": "+48h",
+      "rmse": 54.278,
+      "mae": 41.334,
+      "r2": -0.4086,
+      "coverage_pct": 95.35,
+      "mpiw": 203.04,
+      "winkler_score": 233.32
+    },
+    {
+      "model": "Wind-Aware ST-GNN (Adaptive Conf)",
+      "horizon": "+48h",
+      "rmse": 54.278,
+      "mae": 41.334,
+      "r2": -0.4086,
+      "coverage_pct": 94.08,
+      "mpiw": 235.11,
+      "winkler_score": 304.26
+    },
+    {
+      "model": "Wind-Aware ST-GNN (Split Conf)",
+      "horizon": "+72h",
+      "rmse": 39.459,
+      "mae": 32.096,
+      "r2": 0.2399,
+      "coverage_pct": 100.0,
+      "mpiw": 204.58,
+      "winkler_score": 204.58
+    },
+    {
+      "model": "Wind-Aware ST-GNN (Adaptive Conf)",
+      "horizon": "+72h",
+      "rmse": 39.459,
+      "mae": 32.096,
+      "r2": 0.2399,
+      "coverage_pct": 99.28,
+      "mpiw": 228.22,
+      "winkler_score": 229.8
+    },
+    {
+      "model": "Persistence",
+      "horizon": "Mean (24-72h)",
+      "rmse": 61.906,
+      "mae": 47.885,
+      "r2": -0.8821,
+      "coverage_pct": 84.17,
+      "mpiw": 153.61,
+      "winkler_score": 263.05
+    },
+    {
+      "model": "LightGBM Quantile + CQR",
+      "horizon": "Mean (24-72h)",
+      "rmse": 40.916,
+      "mae": 31.912,
+      "r2": 0.2311,
+      "coverage_pct": 97.03,
+      "mpiw": 194.95,
+      "winkler_score": 206.81
+    },
+    {
+      "model": "Wind-Aware ST-GNN (Split Conf)",
+      "horizon": "Mean (24-72h)",
+      "rmse": 48.576,
+      "mae": 37.344,
+      "r2": -0.0926,
+      "coverage_pct": 96.84,
+      "mpiw": 199.4,
+      "winkler_score": 218.74
+    },
+    {
+      "model": "Wind-Aware ST-GNN (Adaptive Conf)",
+      "horizon": "Mean (24-72h)",
+      "rmse": 48.576,
+      "mae": 37.344,
+      "r2": -0.0926,
+      "coverage_pct": 94.51,
+      "mpiw": 222.48,
+      "winkler_score": 266.18
+    }
+  ],
+  "shap_global": {
+    "+24h": [
+      {
+        "feature": "pm25_lag_0",
+        "label": "Current PM2.5 (t)",
+        "mean_abs_shap": 7.527
+      },
+      {
+        "feature": "fut24_mean_boundary_layer_height",
+        "label": "24h Mean Forecast BLH (m)",
+        "mean_abs_shap": 4.99
+      },
+      {
+        "feature": "orig_wind_u",
+        "label": "Origin Zonal Wind (u)",
+        "mean_abs_shap": 4.095
+      },
+      {
+        "feature": "fut_boundary_layer_height",
+        "label": "Forecast Boundary Layer Height (m)",
+        "mean_abs_shap": 3.4
+      },
+      {
+        "feature": "fut24_mean_precipitation",
+        "label": "24h Mean Forecast Precipitation",
+        "mean_abs_shap": 3.127
+      },
+      {
+        "feature": "fut_upwind_ventilation",
+        "label": "Forecast Upwind Ventilation",
+        "mean_abs_shap": 2.713
+      },
+      {
+        "feature": "pm25_lag_1",
+        "label": "PM2.5 (t-1h)",
+        "mean_abs_shap": 2.555
+      },
+      {
+        "feature": "pm25_roll24_mean",
+        "label": "24h Rolling Mean PM2.5",
+        "mean_abs_shap": 2.387
+      },
+      {
+        "feature": "pm25_roll72_std",
+        "label": "72h Rolling Std PM2.5",
+        "mean_abs_shap": 2.361
+      },
+      {
+        "feature": "pm25_roll24_std",
+        "label": "24h Rolling Std PM2.5",
+        "mean_abs_shap": 2.292
+      },
+      {
+        "feature": "pm10_t0",
+        "label": "Origin PM10 (t)",
+        "mean_abs_shap": 1.871
+      },
+      {
+        "feature": "orig_temperature_2m",
+        "label": "Origin Temperature (\u00b0C)",
+        "mean_abs_shap": 1.758
+      },
+      {
+        "feature": "sulphur_dioxide_t0",
+        "label": "Origin SO2 (t)",
+        "mean_abs_shap": 1.524
+      },
+      {
+        "feature": "ozone_lag24",
+        "label": "Origin O3 (t-24h)",
+        "mean_abs_shap": 1.48
+      },
+      {
+        "feature": "pm25_lag_72",
+        "label": "PM2.5 (t-72h)",
+        "mean_abs_shap": 1.404
+      }
+    ],
+    "+48h": [
+      {
+        "feature": "fut_boundary_layer_height",
+        "label": "Forecast Boundary Layer Height (m)",
+        "mean_abs_shap": 7.223
+      },
+      {
+        "feature": "fut24_mean_boundary_layer_height",
+        "label": "24h Mean Forecast BLH (m)",
+        "mean_abs_shap": 4.335
+      },
+      {
+        "feature": "fut24_mean_precipitation",
+        "label": "24h Mean Forecast Precipitation",
+        "mean_abs_shap": 3.852
+      },
+      {
+        "feature": "fut_upwind_ventilation",
+        "label": "Forecast Upwind Ventilation",
+        "mean_abs_shap": 2.97
+      },
+      {
+        "feature": "pm25_roll24_std",
+        "label": "24h Rolling Std PM2.5",
+        "mean_abs_shap": 2.813
+      },
+      {
+        "feature": "orig_wind_u",
+        "label": "Origin Zonal Wind (u)",
+        "mean_abs_shap": 2.567
+      },
+      {
+        "feature": "pm25_lag_0",
+        "label": "Current PM2.5 (t)",
+        "mean_abs_shap": 2.408
+      },
+      {
+        "feature": "pm25_roll24_mean",
+        "label": "24h Rolling Mean PM2.5",
+        "mean_abs_shap": 1.928
+      },
+      {
+        "feature": "orig_boundary_layer_height",
+        "label": "Origin Boundary Layer Height (m)",
+        "mean_abs_shap": 1.771
+      },
+      {
+        "feature": "fut_dow_sin",
+        "label": "Weekly Cycle (sin)",
+        "mean_abs_shap": 1.754
+      },
+      {
+        "feature": "fut24_mean_relative_humidity_2m",
+        "label": "24h Mean Forecast Humidity (%)",
+        "mean_abs_shap": 1.537
+      },
+      {
+        "feature": "city_mean_pm25_t0",
+        "label": "Delhi City-Wide Mean PM2.5 (t)",
+        "mean_abs_shap": 1.433
+      },
+      {
+        "feature": "orig_surface_pressure",
+        "label": "Orig Surface Pressure",
+        "mean_abs_shap": 1.393
+      },
+      {
+        "feature": "nitrogen_dioxide_t0",
+        "label": "Origin NO2 (t)",
+        "mean_abs_shap": 1.307
+      },
+      {
+        "feature": "latitude",
+        "label": "Latitude",
+        "mean_abs_shap": 1.293
+      }
+    ],
+    "+72h": [
+      {
+        "feature": "fut_boundary_layer_height",
+        "label": "Forecast Boundary Layer Height (m)",
+        "mean_abs_shap": 8.39
+      },
+      {
+        "feature": "fut24_mean_relative_humidity_2m",
+        "label": "24h Mean Forecast Humidity (%)",
+        "mean_abs_shap": 3.096
+      },
+      {
+        "feature": "fut24_mean_precipitation",
+        "label": "24h Mean Forecast Precipitation",
+        "mean_abs_shap": 2.847
+      },
+      {
+        "feature": "fut_upwind_ventilation",
+        "label": "Forecast Upwind Ventilation",
+        "mean_abs_shap": 1.869
+      },
+      {
+        "feature": "fut24_mean_boundary_layer_height",
+        "label": "24h Mean Forecast BLH (m)",
+        "mean_abs_shap": 1.836
+      },
+      {
+        "feature": "pm25_roll72_std",
+        "label": "72h Rolling Std PM2.5",
+        "mean_abs_shap": 1.753
+      },
+      {
+        "feature": "orig_temperature_2m",
+        "label": "Origin Temperature (\u00b0C)",
+        "mean_abs_shap": 1.527
+      },
+      {
+        "feature": "fut_ventilation_index",
+        "label": "Forecast Ventilation Index",
+        "mean_abs_shap": 1.046
+      },
+      {
+        "feature": "orig_wind_u",
+        "label": "Origin Zonal Wind (u)",
+        "mean_abs_shap": 0.888
+      },
+      {
+        "feature": "ozone_t0",
+        "label": "Origin O3 (t)",
+        "mean_abs_shap": 0.82
+      },
+      {
+        "feature": "fut_temperature_2m",
+        "label": "Forecast Temperature (\u00b0C)",
+        "mean_abs_shap": 0.79
+      },
+      {
+        "feature": "fut_surface_pressure",
+        "label": "Forecast Surface Pressure (hPa)",
+        "mean_abs_shap": 0.7
+      },
+      {
+        "feature": "orig_surface_pressure",
+        "label": "Orig Surface Pressure",
+        "mean_abs_shap": 0.685
+      },
+      {
+        "feature": "pm10_t0",
+        "label": "Origin PM10 (t)",
+        "mean_abs_shap": 0.573
+      },
+      {
+        "feature": "pm25_roll72_mean",
+        "label": "72h Rolling Mean PM2.5",
+        "mean_abs_shap": 0.552
+      }
+    ]
+  }
+}

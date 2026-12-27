@@ -1,0 +1,798 @@
+"""Service layer for AtmosTwin AI FastAPI backend.
+
+Loads DuckDB/Parquet state, Phase 2 LightGBM Quantile + Wind-Aware ST-GNN + SHAP
+artifacts, Phase 3 What-If/NSGA-II optimizer, and provides tool-grounded AI chat.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import pickle
+import threading
+from pathlib import Path
+from typing import Any
+
+import duckdb
+import httpx
+import numpy as np
+import pandas as pd
+import shap
+import torch
+from dotenv import load_dotenv
+
+from ml.models.dataset import (
+    CALENDAR_COLS,
+    HORIZONS,
+    MET_COLS,
+    POLLUTANT_COLS,
+    STATIC_COLS,
+    AtmosDataBundle,
+    build_dynamic_wind_adjacency,
+    build_tabular_horizon_frame,
+    make_time_splits,
+)
+from ml.models.explain import humanize_feature
+from ml.models.lgbm_quantile import predict_lgbm_quantile
+from ml.models.stgnn import DECODER_HORIZONS, STGNNArtifacts, WindAwareSTGNN, predict_stgnn_for_origins
+from ml.optimization.carbon_inventory import compute_sectoral_co2e
+from ml.optimization.policy_optimizer import optimize_policy_portfolios
+from ml.optimization.what_if_simulator import PolicyPortfolio, SimulationContext, load_simulation_context, simulate_what_if
+from ml.pipelines.build_spatial_graph import (
+    build_static_edges,
+    compute_equity_weights,
+    compute_latest_wind_edges,
+    fetch_osm_sensitive_pois,
+    haversine_matrix,
+)
+from ml.pipelines.delhi_stations import get_stations_records
+from ml.pipelines.fetch_delhi_data import (
+    clean_and_engineer,
+    compute_indian_aqi_pm25,
+    fetch_open_meteo_series,
+    fetch_openaq_snapshot,
+    persist_outputs,
+)
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+ARTIFACTS_DIR = PROJECT_ROOT / "ml" / "artifacts"
+DOCS_DIR = PROJECT_ROOT / "docs"
+DUCKDB_PATH = PROCESSED_DIR / "atmostwin.duckdb"
+
+
+def _extend_bundle_for_72h(bundle: AtmosDataBundle, origin_idx: int) -> AtmosDataBundle:
+    """Pad meteorology/calendar/wind grids with 24h diurnal persistence if < 72h ahead exist."""
+    needed_len = origin_idx + 73
+    curr_len = len(bundle.all_timestamps)
+    if curr_len >= needed_len:
+        return bundle
+
+    extra = needed_len - curr_len
+    n_stations = len(bundle.station_ids)
+    last_ts = bundle.all_timestamps[-1]
+    extra_ts = pd.DatetimeIndex([last_ts + pd.Timedelta(hours=k) for k in range(1, extra + 1)])
+    all_ts = bundle.all_timestamps.append(extra_ts)
+
+    pm25_pad = np.empty((extra, n_stations), dtype=np.float32)
+    poll_pad = np.empty((extra, n_stations, bundle.pollutant_grid.shape[-1]), dtype=np.float32)
+    met_pad = np.empty((extra, n_stations, bundle.met_grid.shape[-1]), dtype=np.float32)
+    cal_pad = np.empty((extra, n_stations, bundle.cal_grid.shape[-1]), dtype=np.float32)
+    adj_pad = np.empty((extra, n_stations, n_stations), dtype=np.float32)
+    adj_ns_pad = np.empty((extra, n_stations, n_stations), dtype=np.float32)
+
+    pm25_full = np.concatenate([bundle.pm25_grid, pm25_pad], axis=0)
+    poll_full = np.concatenate([bundle.pollutant_grid, poll_pad], axis=0)
+    met_full = np.concatenate([bundle.met_grid, met_pad], axis=0)
+    cal_full = np.concatenate([bundle.cal_grid, cal_pad], axis=0)
+    adj_full = np.concatenate([bundle.wind_adj, adj_pad], axis=0)
+    adj_ns_full = np.concatenate([bundle.wind_adj_no_self, adj_ns_pad], axis=0)
+
+    for k in range(extra):
+        t_dst = curr_len + k
+        t_src = max(0, t_dst - 24)
+        pm25_full[t_dst] = pm25_full[t_src]
+        poll_full[t_dst] = poll_full[t_src]
+        met_full[t_dst] = met_full[t_src]
+        adj_full[t_dst] = adj_full[t_src]
+        adj_ns_full[t_dst] = adj_ns_full[t_src]
+
+        ts_k = extra_ts[k]
+        hr = ts_k.hour
+        dow = ts_k.day_of_week
+        cal_vec = np.array(
+            [
+                np.sin(2.0 * np.pi * hr / 24.0),
+                np.cos(2.0 * np.pi * hr / 24.0),
+                np.sin(2.0 * np.pi * dow / 7.0),
+                np.cos(2.0 * np.pi * dow / 7.0),
+                float(dow >= 5),
+            ],
+            dtype=np.float32,
+        )
+        cal_full[t_dst] = np.repeat(cal_vec[None, :], n_stations, axis=0)
+
+    return AtmosDataBundle(
+        env_df=bundle.env_df,
+        hist_df=bundle.hist_df,
+        stations_df=bundle.stations_df,
+        edges_df=bundle.edges_df,
+        station_ids=bundle.station_ids,
+        timestamps=bundle.timestamps,
+        all_timestamps=all_ts,
+        pm25_grid=pm25_full,
+        pollutant_grid=poll_full,
+        met_grid=met_full,
+        cal_grid=cal_full,
+        static_feats=bundle.static_feats,
+        wind_adj=adj_full,
+        wind_adj_no_self=adj_ns_full,
+        splits=bundle.splits,
+    )
+
+
+class AtmosTwinService:
+    """Thread-safe service managing data, ML models, optimization, and grounded chat."""
+
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        load_dotenv(PROJECT_ROOT / ".env")
+        self.reload()
+
+    def reload(self) -> None:
+        """Load DuckDB/Parquet tables, Phase 2 artifacts, and Phase 3 simulation context."""
+        with self._lock:
+            con = duckdb.connect(str(DUCKDB_PATH), read_only=True)
+            try:
+                self.stations_df = con.execute("SELECT * FROM stations ORDER BY station_id").df()
+                self.env_df = con.execute("SELECT * FROM hourly_env ORDER BY timestamp, station_id").df()
+                self.edges_df = con.execute("SELECT * FROM graph_edges").df()
+                self.latest_wind_edges_df = con.execute("SELECT * FROM latest_wind_edges").df()
+                meta_rows = con.execute("SELECT * FROM ingestion_metadata").fetchall()
+                self.duckdb_rows = int(con.execute("SELECT COUNT(*) FROM hourly_env").fetchone()[0])
+            finally:
+                con.close()
+
+            self.env_df["timestamp"] = pd.to_datetime(self.env_df["timestamp"])
+            self.latest_wind_edges_df["timestamp"] = pd.to_datetime(self.latest_wind_edges_df["timestamp"])
+            self.ingestion_updated_utc = str(meta_rows[0][0]) if meta_rows else ""
+
+            self.station_ids = self.stations_df["station_id"].tolist()
+            self.station_lookup = self.stations_df.set_index("station_id").to_dict(orient="index")
+
+            hist_df = self.env_df[self.env_df["is_forecast_horizon"] == 0].copy()
+            hist_ts = pd.DatetimeIndex(sorted(hist_df["timestamp"].unique()))
+            all_ts = pd.DatetimeIndex(sorted(self.env_df["timestamp"].unique()))
+            self.latest_observed_ts = hist_ts[-1]
+
+            def _pivot(cols: tuple[str, ...]) -> np.ndarray:
+                arrs = []
+                for c in cols:
+                    p = self.env_df.pivot(index="timestamp", columns="station_id", values=c)
+                    p = p.reindex(index=all_ts, columns=self.station_ids)
+                    arrs.append(p.to_numpy(dtype=np.float32))
+                return np.stack(arrs, axis=-1)
+
+            pollutant_grid = _pivot(POLLUTANT_COLS)
+            met_grid = _pivot(MET_COLS)
+            cal_grid = _pivot(CALENDAR_COLS)
+            wind_dir = (
+                self.env_df.pivot(index="timestamp", columns="station_id", values="wind_direction_10m")
+                .reindex(index=all_ts, columns=self.station_ids)
+                .to_numpy(dtype=np.float32)
+            )
+            wind_spd = (
+                self.env_df.pivot(index="timestamp", columns="station_id", values="wind_speed_10m")
+                .reindex(index=all_ts, columns=self.station_ids)
+                .to_numpy(dtype=np.float32)
+            )
+            wind_adj, wind_adj_no_self = build_dynamic_wind_adjacency(
+                self.station_ids, self.edges_df, wind_dir, wind_spd
+            )
+            static_feats = self.stations_df[list(STATIC_COLS)].to_numpy(dtype=np.float32)
+            splits = make_time_splits(hist_ts)
+
+            base_bundle = AtmosDataBundle(
+                env_df=self.env_df,
+                hist_df=hist_df,
+                stations_df=self.stations_df,
+                edges_df=self.edges_df,
+                station_ids=self.station_ids,
+                timestamps=hist_ts,
+                all_timestamps=all_ts,
+                pm25_grid=pollutant_grid[:, :, 0],
+                pollutant_grid=pollutant_grid,
+                met_grid=met_grid,
+                cal_grid=cal_grid,
+                static_feats=static_feats,
+                wind_adj=wind_adj,
+                wind_adj_no_self=wind_adj_no_self,
+                splits=splits,
+            )
+            self.origin_idx = len(hist_ts) - 1
+            self.bundle = _extend_bundle_for_72h(base_bundle, self.origin_idx)
+
+            # Load Phase 2 LightGBM Quantile + CQR suite
+            lgbm_path = ARTIFACTS_DIR / "lgbm_quantile_suite.pkl"
+            self.lgbm_suite = None
+            if lgbm_path.exists():
+                with open(lgbm_path, "rb") as f:
+                    self.lgbm_suite = pickle.load(f)
+
+            # Load Phase 2 PyTorch Wind-Aware ST-GNN artifacts
+            stgnn_path = ARTIFACTS_DIR / "stgnn_artifacts.pt"
+            self.stgnn_artifacts: STGNNArtifacts | None = None
+            if stgnn_path.exists():
+                ckpt = torch.load(stgnn_path, map_location="cpu", weights_only=False)
+                model = WindAwareSTGNN(
+                    num_nodes=int(ckpt["num_nodes"]),
+                    orig_dim=int(ckpt["orig_dim"]),
+                    fut_dim=int(ckpt["fut_dim"]),
+                    static_dim=int(ckpt["static_dim"]),
+                    hidden_dim=int(ckpt["hidden_dim"]),
+                    dropout=0.30,
+                )
+                model.load_state_dict(ckpt["state_dict"])
+                model.eval()
+                self.stgnn_artifacts = STGNNArtifacts(
+                    model=model,
+                    orig_mean=ckpt["orig_mean"],
+                    orig_std=ckpt["orig_std"],
+                    fut_mean=ckpt["fut_mean"],
+                    fut_std=ckpt["fut_std"],
+                    static_mean=ckpt["static_mean"],
+                    static_std=ckpt["static_std"],
+                    pm25_mean=float(ckpt["pm25_mean"]),
+                    pm25_std=float(ckpt["pm25_std"]),
+                    conformal_by_horizon=ckpt["conformal_by_horizon"],
+                    adaptive_conformal_by_horizon=ckpt["adaptive_conformal_by_horizon"],
+                    train_history=ckpt.get("train_history", []),
+                )
+
+            # Load benchmarks & SHAP summary
+            bench_path = DOCS_DIR / "benchmarks.json"
+            self.benchmarks = json.loads(bench_path.read_text(encoding="utf-8")) if bench_path.exists() else {}
+            shap_path = PROCESSED_DIR / "shap_summary.json"
+            self.shap_summary = json.loads(shap_path.read_text(encoding="utf-8")) if shap_path.exists() else {}
+
+            # Load Phase 3 simulation context & invalidate forecast/explain caches
+            self.sim_ctx: SimulationContext = load_simulation_context()
+            self._forecast_cache: dict[str, dict] = {}
+            self._live_shap_cache: dict[str, dict[str, dict]] | None = None
+
+    def _detect_llm_provider(self) -> str:
+        if os.getenv("GEMINI_API_KEY", "").strip():
+            return "gemini"
+        if os.getenv("GROQ_API_KEY", "").strip():
+            return "groq"
+        return "deterministic_fallback"
+
+    def get_health(self) -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "service": "AtmosTwin AI Backend",
+            "stations_count": len(self.station_ids),
+            "duckdb_hourly_rows": self.duckdb_rows,
+            "latest_observed_ts": str(self.latest_observed_ts),
+            "models_loaded": {
+                "lgbm_quantile_cqr": self.lgbm_suite is not None,
+                "wind_aware_stgnn": self.stgnn_artifacts is not None,
+                "shap_explainer": self.lgbm_suite is not None,
+                "nsga2_optimizer": True,
+            },
+            "llm_provider": self._detect_llm_provider(),
+        }
+
+    def get_stations(self) -> dict[str, Any]:
+        latest = self.env_df[self.env_df["timestamp"] == self.latest_observed_ts].set_index("station_id")
+        stations_out: list[dict[str, Any]] = []
+
+        for row in self.stations_df.itertuples():
+            sid = row.station_id
+            obs = latest.loc[sid] if sid in latest.index else None
+            stations_out.append(
+                {
+                    "station_id": sid,
+                    "name": row.name,
+                    "latitude": float(row.latitude),
+                    "longitude": float(row.longitude),
+                    "zone_type": row.zone_type,
+                    "district": row.district,
+                    "pop_density_per_km2": int(row.pop_density_per_km2),
+                    "traffic_intensity_index": float(row.traffic_intensity_index),
+                    "schools_within_2_5km": int(row.schools_within_2_5km),
+                    "hospitals_within_2_5km": int(row.hospitals_within_2_5km),
+                    "equity_weight": float(row.equity_weight),
+                    "latest_pm25": round(float(obs["pm2_5"]), 2) if obs is not None else None,
+                    "latest_pm10": round(float(obs["pm10"]), 2) if obs is not None else None,
+                    "latest_no2": round(float(obs["nitrogen_dioxide"]), 2) if obs is not None else None,
+                    "latest_cpcb_aqi": round(float(obs["cpcb_aqi_pm25"]), 1) if obs is not None else None,
+                    "wind_speed_10m": round(float(obs["wind_speed_10m"]), 2) if obs is not None else None,
+                    "wind_direction_10m": int(obs["wind_direction_10m"]) if obs is not None else None,
+                    "boundary_layer_height": round(float(obs["boundary_layer_height"]), 1) if obs is not None else None,
+                    "ventilation_index": round(float(obs["ventilation_index"]), 1) if obs is not None else None,
+                }
+            )
+
+        edges_out = [
+            {
+                "source_id": r.source_id,
+                "target_id": r.target_id,
+                "distance_km": float(r.distance_km),
+                "bearing_deg": float(r.bearing_deg),
+                "spatial_decay": float(r.spatial_decay),
+                "wind_alignment": float(r.wind_alignment),
+                "wind_edge_weight": float(r.wind_edge_weight),
+            }
+            for r in self.latest_wind_edges_df.itertuples()
+        ]
+
+        base_co2e, _ = compute_sectoral_co2e(self.stations_df)
+        pm25_vals = [s["latest_pm25"] for s in stations_out if s["latest_pm25"] is not None]
+        top_station = max(stations_out, key=lambda s: s["latest_pm25"] or 0.0)
+
+        return {
+            "latest_observed_ts": str(self.latest_observed_ts),
+            "city_summary": {
+                "mean_pm25": round(float(np.mean(pm25_vals)), 2),
+                "max_pm25": top_station["latest_pm25"],
+                "hotspot_station": top_station["name"],
+                "baseline_co2e_tonnes_day": round(base_co2e.net_total_tonnes_day, 2),
+                "baseline_annualized_mt_co2e": round(base_co2e.annualized_mt_co2e, 2),
+                "equity_weighted_pm25": round(self.sim_ctx.baseline_equity_pm25, 2),
+            },
+            "stations": stations_out,
+            "wind_edges": edges_out,
+        }
+
+    def _validate_station(self, station_id: str) -> dict[str, Any]:
+        if station_id not in self.station_lookup:
+            raise KeyError(f"Unknown station_id '{station_id}'. Valid IDs: {', '.join(self.station_ids[:5])}...")
+        return {"station_id": station_id, **self.station_lookup[station_id]}
+
+    def get_forecast(self, station_id: str) -> dict[str, Any]:
+        station_info = self._validate_station(station_id)
+        if station_id in self._forecast_cache:
+            return self._forecast_cache[station_id]
+
+        s_idx = self.station_ids.index(station_id)
+        origin_arr = np.array([self.origin_idx], dtype=int)
+        current_pm25 = float(self.bundle.pm25_grid[self.origin_idx, s_idx])
+
+        # LightGBM Quantile + CQR at +24h, +48h, +72h
+        lgbm_by_h: dict[int, dict[str, float]] = {}
+        if self.lgbm_suite is not None:
+            for h in HORIZONS:
+                X_h, _, _ = build_tabular_horizon_frame(self.bundle, origin_arr, h)
+                pred_dict = predict_lgbm_quantile(self.lgbm_suite[h], X_h)
+                lgbm_by_h[h] = {
+                    "pm25": round(float(pred_dict["y_pred"][s_idx]), 2),
+                    "lower_90": round(float(pred_dict["lower_90"][s_idx]), 2),
+                    "upper_90": round(float(pred_dict["upper_90"][s_idx]), 2),
+                }
+
+        # Wind-Aware ST-GNN across DECODER_HORIZONS (12, 24, 36, 48, 60, 72)
+        stgnn_ticks: dict[int, dict[str, float]] = {}
+        if self.stgnn_artifacts is not None:
+            st_preds = predict_stgnn_for_origins(self.stgnn_artifacts, self.bundle, origin_arr)[0]  # (6, N)
+            for idx, h in enumerate(DECODER_HORIZONS):
+                val = float(st_preds[idx, s_idx])
+                # Map nearest calibrated Split Conformal half-width (24, 48, 72)
+                cal_h = 24 if h <= 24 else (48 if h <= 48 else 72)
+                lo, hi = self.stgnn_artifacts.conformal_by_horizon[cal_h].predict_intervals(np.array([val]))
+                stgnn_ticks[h] = {
+                    "pm25": round(val, 2),
+                    "lower_90": round(float(lo[0]), 2),
+                    "upper_90": round(float(hi[0]), 2),
+                }
+
+        # Interpolate smooth 72-hour trajectory anchored at h=0 (current_pm25)
+        anchor_h = np.array([0, 24, 48, 72], dtype=float)
+        if lgbm_by_h:
+            lg_pts = np.array([current_pm25, lgbm_by_h[24]["pm25"], lgbm_by_h[48]["pm25"], lgbm_by_h[72]["pm25"]])
+            lg_lo = np.array([current_pm25, lgbm_by_h[24]["lower_90"], lgbm_by_h[48]["lower_90"], lgbm_by_h[72]["lower_90"]])
+            lg_hi = np.array([current_pm25, lgbm_by_h[24]["upper_90"], lgbm_by_h[48]["upper_90"], lgbm_by_h[72]["upper_90"]])
+        else:
+            lg_pts = np.full(4, current_pm25)
+            lg_lo = np.maximum(0.0, lg_pts - 25.0)
+            lg_hi = lg_pts + 25.0
+
+        if stgnn_ticks:
+            st_x = np.array([0] + list(DECODER_HORIZONS), dtype=float)
+            st_y = np.array([current_pm25] + [stgnn_ticks[h]["pm25"] for h in DECODER_HORIZONS], dtype=float)
+            st_lo_pts = np.array([current_pm25] + [stgnn_ticks[h]["lower_90"] for h in DECODER_HORIZONS], dtype=float)
+            st_hi_pts = np.array([current_pm25] + [stgnn_ticks[h]["upper_90"] for h in DECODER_HORIZONS], dtype=float)
+        else:
+            st_x = anchor_h
+            st_y = lg_pts
+            st_lo_pts = lg_lo
+            st_hi_pts = lg_hi
+
+        hours = np.arange(1, 73, dtype=float)
+        lg_hourly = np.interp(hours, anchor_h, lg_pts)
+        lg_lo_hourly = np.interp(hours, anchor_h, lg_lo)
+        lg_hi_hourly = np.interp(hours, anchor_h, lg_hi)
+        st_hourly = np.interp(hours, st_x, st_y)
+        st_lo_hourly = np.interp(hours, st_x, st_lo_pts)
+        st_hi_hourly = np.interp(hours, st_x, st_hi_pts)
+
+        # Blend ensemble (60% LightGBM+CQR, 40% Wind-Aware ST-GNN+SplitConformal)
+        pm25_hourly = 0.60 * lg_hourly + 0.40 * st_hourly
+        lo_hourly = np.minimum(pm25_hourly, 0.60 * lg_lo_hourly + 0.40 * st_lo_hourly)
+        hi_hourly = np.maximum(pm25_hourly, 0.60 * lg_hi_hourly + 0.40 * st_hi_hourly)
+        aqi_hourly = compute_indian_aqi_pm25(pd.Series(pm25_hourly)).to_numpy()
+
+        hourly_series: list[dict[str, Any]] = []
+        wind_spd_idx = MET_COLS.index("wind_speed_10m")
+        blh_idx = MET_COLS.index("boundary_layer_height")
+        for i, h_int in enumerate(range(1, 73)):
+            t_idx = self.origin_idx + h_int
+            ts_str = str(self.bundle.all_timestamps[t_idx])
+            hourly_series.append(
+                {
+                    "horizon_hour": h_int,
+                    "timestamp": ts_str,
+                    "pm25_forecast": round(float(pm25_hourly[i]), 2),
+                    "lgbm_pm25": round(float(lg_hourly[i]), 2),
+                    "stgnn_pm25": round(float(st_hourly[i]), 2),
+                    "lower_90": round(float(lo_hourly[i]), 2),
+                    "upper_90": round(float(hi_hourly[i]), 2),
+                    "persistence_pm25": round(current_pm25, 2),
+                    "cpcb_aqi_forecast": round(float(aqi_hourly[i]), 1),
+                    "wind_speed_10m": round(float(self.bundle.met_grid[t_idx, s_idx, wind_spd_idx]), 2),
+                    "boundary_layer_height": round(float(self.bundle.met_grid[t_idx, s_idx, blh_idx]), 1),
+                }
+            )
+
+        key_horizons = []
+        for h in HORIZONS:
+            row_h = hourly_series[h - 1]
+            key_horizons.append(
+                {
+                    "horizon": f"+{h}h",
+                    "timestamp": row_h["timestamp"],
+                    "persistence_pm25": round(current_pm25, 2),
+                    "lgbm_cqr": lgbm_by_h.get(h, {}),
+                    "wind_stgnn": stgnn_ticks.get(h, {}),
+                    "ensemble_pm25": row_h["pm25_forecast"],
+                    "lower_90": row_h["lower_90"],
+                    "upper_90": row_h["upper_90"],
+                }
+            )
+
+        bench_rows = [
+            r for r in self.benchmarks.get("results", []) if r.get("horizon") == "Mean (24-72h)"
+        ]
+        result = {
+            "station": station_info,
+            "origin_ts": str(self.latest_observed_ts),
+            "primary_model": "LightGBM Quantile + CQR / Wind-Aware ST-GNN Ensemble",
+            "uncertainty_method": "CQR + Split Conformal (90% Target Coverage)",
+            "key_horizons": key_horizons,
+            "hourly_series": hourly_series,
+            "benchmark_reference": {
+                "mean_24_72h": bench_rows,
+                "all_horizons": self.benchmarks.get("results", []),
+                "splits": self.benchmarks.get("splits", {}),
+            },
+        }
+        self._forecast_cache[station_id] = result
+        return result
+
+    def _compute_live_shap(self) -> dict[str, dict[str, dict]]:
+        """Compute live SHAP waterfalls at current origin_idx for all 22 stations."""
+        if self._live_shap_cache is not None:
+            return self._live_shap_cache
+
+        if self.lgbm_suite is None:
+            return self.shap_summary.get("station_explanations", {})
+
+        out: dict[str, dict[str, dict]] = {sid: {} for sid in self.station_ids}
+        origin_arr = np.array([self.origin_idx], dtype=int)
+
+        for h in HORIZONS:
+            hm = self.lgbm_suite[h]
+            explainer = shap.TreeExplainer(hm.model_q50)
+            X_lat, _, meta_lat = build_tabular_horizon_frame(self.bundle, origin_arr, h)
+            shap_vals = np.asarray(explainer.shap_values(X_lat))
+            base_val = float(np.asarray(explainer.expected_value).reshape(-1)[0])
+            preds = np.clip(hm.model_q50.predict(X_lat), 0.0, None)
+
+            for row_i, sid in enumerate(meta_lat["station_id"].tolist()):
+                row_s = shap_vals[row_i]
+                top_idx = np.argsort(np.abs(row_s))[::-1][:10]
+                out[sid][f"+{h}h"] = {
+                    "origin_ts": str(meta_lat["origin_ts"].iloc[row_i]),
+                    "target_ts": str(meta_lat["target_ts"].iloc[row_i]),
+                    "base_value": round(base_val, 2),
+                    "predicted_pm25": round(float(preds[row_i]), 2),
+                    "top_drivers": [
+                        {
+                            "feature": hm.feature_names[j],
+                            "label": humanize_feature(hm.feature_names[j]),
+                            "feature_value": round(float(X_lat.iloc[row_i, j]), 3),
+                            "shap_value": round(float(row_s[j]), 3),
+                        }
+                        for j in top_idx
+                    ],
+                }
+
+        self._live_shap_cache = out
+        return out
+
+    def get_explain(self, station_id: str) -> dict[str, Any]:
+        station_info = self._validate_station(station_id)
+        local_shap = self._compute_live_shap().get(station_id, {})
+
+        latest = self.env_df[self.env_df["timestamp"] == self.latest_observed_ts].set_index("station_id")
+        incoming = (
+            self.latest_wind_edges_df[self.latest_wind_edges_df["target_id"] == station_id]
+            .sort_values("wind_edge_weight", ascending=False)
+            .head(8)
+        )
+        upwind_contributors = []
+        for edge in incoming.itertuples():
+            src = edge.source_id
+            src_meta = self.station_lookup.get(src, {})
+            src_pm = float(latest.loc[src, "pm2_5"]) if src in latest.index else None
+            upwind_contributors.append(
+                {
+                    "source_id": src,
+                    "source_name": src_meta.get("name", src),
+                    "zone_type": src_meta.get("zone_type", "unknown"),
+                    "distance_km": float(edge.distance_km),
+                    "bearing_deg": float(edge.bearing_deg),
+                    "wind_alignment": float(edge.wind_alignment),
+                    "wind_edge_weight": float(edge.wind_edge_weight),
+                    "source_pm25": round(src_pm, 2) if src_pm is not None else None,
+                }
+            )
+
+        return {
+            "station": station_info,
+            "origin_ts": str(self.latest_observed_ts),
+            "global_top_drivers": self.shap_summary.get("global_importance", {}),
+            "local_shap_by_horizon": local_shap,
+            "upwind_contributors": upwind_contributors,
+        }
+
+    def simulate(self, policy: PolicyPortfolio) -> dict[str, Any]:
+        return simulate_what_if(policy, ctx=self.sim_ctx)
+
+    def optimize(
+        self,
+        max_budget_inr_crore: float,
+        max_mobility_loss_pct: float,
+        pop_size: int = 70,
+        n_gen: int = 80,
+    ) -> dict[str, Any]:
+        return optimize_policy_portfolios(
+            max_budget_inr_crore=max_budget_inr_crore,
+            max_mobility_loss_pct=max_mobility_loss_pct,
+            pop_size=pop_size,
+            n_gen=n_gen,
+            ctx=self.sim_ctx,
+        )
+
+    def refresh_data(self, past_days: int = 90, forecast_days: int = 3) -> dict[str, Any]:
+        """Re-run Week 1 Open-Meteo ingestion + spatial wind-graph update and reload state."""
+        with self._lock:
+            aq_df, weather_df = fetch_open_meteo_series(past_days=past_days, forecast_days=forecast_days)
+            openaq_df = fetch_openaq_snapshot(os.getenv("OPENAQ_API_KEY", "").strip())
+            stations_df = pd.DataFrame(get_stations_records())
+            env_df = clean_and_engineer(aq_df, weather_df)
+            persist_outputs(stations_df, env_df, openaq_df)
+
+            dist_km, bearing_deg = haversine_matrix(
+                stations_df["latitude"].to_numpy(),
+                stations_df["longitude"].to_numpy(),
+            )
+            pois_df = fetch_osm_sensitive_pois()
+            enriched_stations = compute_equity_weights(stations_df, pois_df)
+            static_edges = build_static_edges(enriched_stations, dist_km, bearing_deg)
+            latest_edges = compute_latest_wind_edges(static_edges, env_df)
+
+            stations_path = PROCESSED_DIR / "delhi_stations.parquet"
+            enriched_stations.to_parquet(stations_path, index=False)
+            static_edges.to_parquet(PROCESSED_DIR / "delhi_graph_edges.parquet", index=False)
+            latest_edges.to_parquet(PROCESSED_DIR / "delhi_latest_wind_edges.parquet", index=False)
+
+            con = duckdb.connect(str(DUCKDB_PATH))
+            try:
+                con.execute("CREATE OR REPLACE TABLE stations AS SELECT * FROM read_parquet(?)", [str(stations_path)])
+                con.execute("CREATE OR REPLACE TABLE graph_edges AS SELECT * FROM read_parquet(?)", [str(PROCESSED_DIR / "delhi_graph_edges.parquet")])
+                con.execute("CREATE OR REPLACE TABLE latest_wind_edges AS SELECT * FROM read_parquet(?)", [str(PROCESSED_DIR / "delhi_latest_wind_edges.parquet")])
+            finally:
+                con.close()
+
+            self.reload()
+            hist = env_df[env_df["is_forecast_horizon"] == 0]
+            return {
+                "status": "refreshed",
+                "total_rows": int(len(env_df)),
+                "stations_count": int(len(enriched_stations)),
+                "edges_count": int(len(static_edges)),
+                "latest_observed_ts": str(self.latest_observed_ts),
+                "historical_mean_pm25": round(float(hist["pm2_5"].mean()), 2),
+            }
+
+    def _deterministic_grounded_reply(self, message: str, facts: dict[str, Any]) -> str:
+        """Synthesize a structured, zero-hallucination answer strictly from tool outputs."""
+        city = facts["city_summary"]
+        parts = [
+            f"Delhi NCT Snapshot ({facts['latest_observed_ts']}): "
+            f"city mean PM2.5 is {city['mean_pm25']} ug/m3 (hotspot: {city['hotspot_station']} at {city['max_pm25']} ug/m3), "
+            f"equity-weighted exposure is {city['equity_weighted_pm25']} ug/m3, "
+            f"and baseline sectoral GHG emissions are {city['baseline_co2e_tonnes_day']} tonnes CO2e/day "
+            f"({city['baseline_annualized_mt_co2e']} MtCO2e/yr)."
+        ]
+
+        if "station_forecast" in facts:
+            fc = facts["station_forecast"]
+            st = fc["station"]
+            h24, h48, h72 = fc["key_horizons"]
+            parts.append(
+                f"\n\nForecast for {st['name']} ({st['zone_type']}, equity_weight={st['equity_weight']}, "
+                f"schools_2.5km={st['schools_within_2_5km']}, hospitals_2.5km={st['hospitals_within_2_5km']}): "
+                f"+24h={h24['ensemble_pm25']} ug/m3 (90% CI [{h24['lower_90']}, {h24['upper_90']}]), "
+                f"+48h={h48['ensemble_pm25']} [{h48['lower_90']}, {h48['upper_90']}], "
+                f"+72h={h72['ensemble_pm25']} [{h72['lower_90']}, {h72['upper_90']}] "
+                f"vs Persistence={h24['persistence_pm25']} ug/m3."
+            )
+
+        if "station_explain" in facts:
+            ex = facts["station_explain"]
+            d24 = ex.get("local_shap_by_horizon", {}).get("+24h", {}).get("top_drivers", [])[:3]
+            if d24:
+                drv_txt = ", ".join(f"{d['label']} ({d['shap_value']:+.2f} ug/m3)" for d in d24)
+                parts.append(f"\n\nTop +24h SHAP drivers: {drv_txt}.")
+            upw = ex.get("upwind_contributors", [])[:3]
+            if upw:
+                upw_txt = ", ".join(
+                    f"{u['source_name']} (PM2.5={u['source_pm25']}, weight={u['wind_edge_weight']:.3f})"
+                    for u in upw
+                )
+                parts.append(f" Top upwind contributors: {upw_txt}.")
+
+        if "simulation" in facts:
+            sim = facts["simulation"]
+            parts.append(
+                f"\n\nWhat-If Simulation: CO2e drops by {sim['co2e_reduction_tonnes_day']} t/day "
+                f"({sim['co2e_reduction_pct']}%), equity-weighted PM2.5 shifts by {sim['equity_weighted_pm25_delta']:+.2f} ug/m3 "
+                f"(to {sim['simulated_equity_weighted_pm25']} ug/m3), at INR {sim['annual_cost_inr_crore']} Cr/yr "
+                f"and {sim['mobility_loss_pct']}% mobility impact."
+            )
+
+        if "optimization" in facts:
+            opt = facts["optimization"]
+            b = opt["bundles"]
+            bal = b["Balanced"]
+            eq = b["Max-Equity"]
+            parts.append(
+                f"\n\nNSGA-II Pareto Recommendations (budget <= INR {opt['constraints']['max_budget_inr_crore']} Cr, "
+                f"mobility <= {opt['constraints']['max_mobility_loss_pct']}%): "
+                f"Balanced cuts CO2e by {bal['co2e_reduction_pct']}% and equity PM2.5 by {bal['equity_weighted_pm25_delta']} ug/m3 "
+                f"(INR {bal['annual_cost_inr_crore']} Cr); Max-Equity cuts equity PM2.5 by {eq['equity_weighted_pm25_delta']} ug/m3 "
+                f"and CO2e by {eq['co2e_reduction_pct']}% (INR {eq['annual_cost_inr_crore']} Cr)."
+            )
+
+        return "".join(parts)
+
+    def _call_external_llm(self, message: str, facts: dict[str, Any]) -> tuple[str, str] | None:
+        system_prompt = (
+            "You are AtmosTwin AI's grounded urban environmental policy assistant for Delhi NCT. "
+            "Answer concisely using ONLY the verified numbers in the JSON tool context below. "
+            "Never invent, extrapolate, or modify any metric, station value, CO2e figure, or SHAP score. "
+            "Keep PM2.5 (ug/m3) and CO2e (tonnes/day) scientifically separate."
+        )
+        user_content = f"Question: {message}\n\nVerified Tool Context JSON:\n{json.dumps(facts, indent=2)}"
+
+        gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+        if gemini_key:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
+                payload = {
+                    "system_instruction": {"parts": [{"text": system_prompt}]},
+                    "contents": [{"role": "user", "parts": [{"text": user_content}]}],
+                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600},
+                }
+                with httpx.Client(timeout=25.0) as client:
+                    resp = client.post(url, json=payload)
+                    resp.raise_for_status()
+                text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                return text.strip(), "gemini"
+            except Exception:
+                pass
+
+        groq_key = os.getenv("GROQ_API_KEY", "").strip()
+        if groq_key:
+            try:
+                url = "https://api.groq.com/openai/v1/chat/completions"
+                headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
+                payload = {
+                    "model": "llama-3.3-70b-versatile",
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_content},
+                    ],
+                    "temperature": 0.2,
+                    "max_tokens": 600,
+                }
+                with httpx.Client(timeout=25.0) as client:
+                    resp = client.post(url, headers=headers, json=payload)
+                    resp.raise_for_status()
+                text = resp.json()["choices"][0]["message"]["content"]
+                return text.strip(), "groq"
+            except Exception:
+                pass
+
+        return None
+
+    def chat(
+        self,
+        message: str,
+        station_id: str | None = "DL_ANAND_VIHAR",
+        policy: PolicyPortfolio | None = None,
+        max_budget_inr_crore: float | None = None,
+        max_mobility_loss_pct: float | None = None,
+    ) -> dict[str, Any]:
+        stations_payload = self.get_stations()
+        tool_calls = ["get_stations"]
+        facts: dict[str, Any] = {
+            "latest_observed_ts": stations_payload["latest_observed_ts"],
+            "city_summary": stations_payload["city_summary"],
+        }
+
+        target_sid = station_id if (station_id and station_id in self.station_lookup) else "DL_ANAND_VIHAR"
+        if target_sid:
+            fc = self.get_forecast(target_sid)
+            ex = self.get_explain(target_sid)
+            tool_calls.extend(["get_forecast", "get_explain"])
+            facts["station_forecast"] = {
+                "station": fc["station"],
+                "origin_ts": fc["origin_ts"],
+                "key_horizons": fc["key_horizons"],
+            }
+            facts["station_explain"] = {
+                "local_shap_by_horizon": ex["local_shap_by_horizon"],
+                "upwind_contributors": ex["upwind_contributors"][:4],
+            }
+
+        if policy is not None:
+            sim = self.simulate(policy)
+            tool_calls.append("simulate_what_if")
+            facts["simulation"] = {k: v for k, v in sim.items() if k != "station_impacts"}
+
+        q_lower = message.lower()
+        if max_budget_inr_crore is not None or max_mobility_loss_pct is not None or any(
+            kw in q_lower for kw in ("optim", "pareto", "budget", "bundle", "equity", "policy", "recommend")
+        ):
+            opt = self.optimize(
+                max_budget_inr_crore=max_budget_inr_crore or 4500.0,
+                max_mobility_loss_pct=max_mobility_loss_pct or 20.0,
+                pop_size=50,
+                n_gen=50,
+            )
+            tool_calls.append("optimize_policy_portfolios")
+            facts["optimization"] = {
+                "constraints": opt["constraints"],
+                "bundles": {
+                    name: {k: v for k, v in b.items() if k != "station_impacts"}
+                    for name, b in opt["bundles"].items()
+                },
+            }
+
+        llm_res = self._call_external_llm(message, facts)
+        if llm_res is not None:
+            reply, provider = llm_res
+        else:
+            reply = self._deterministic_grounded_reply(message, facts)
+            provider = "deterministic_fallback"
+
+        return {
+            "reply": reply,
+            "provider": provider,
+            "station_id": target_sid,
+            "tool_calls_used": tool_calls,
+            "grounded_facts": facts,
+        }

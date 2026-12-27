@@ -1,0 +1,50 @@
+import type {
+  ChatResponse,
+  ExplainResponse,
+  ForecastResponse,
+  OptimizeResponse,
+  PolicyInput,
+  SimulateResponse,
+  StationsResponse,
+} from "./types";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const resp = await fetch(`${API_BASE}${path}`, {
+    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+    ...init,
+  });
+  if (!resp.ok) {
+    const detail = await resp.text();
+    throw new Error(`API ${resp.status}: ${detail}`);
+  }
+  return resp.json() as Promise<T>;
+}
+
+export const api = {
+  getHealth: () => requestJson<{ status: string; llm_provider: string; latest_observed_ts: string }>("/health"),
+  getStations: () => requestJson<StationsResponse>("/stations"),
+  getForecast: (stationId: string) => requestJson<ForecastResponse>(`/forecast/${encodeURIComponent(stationId)}`),
+  getExplain: (stationId: string) => requestJson<ExplainResponse>(`/explain/${encodeURIComponent(stationId)}`),
+  simulate: (policy: PolicyInput) =>
+    requestJson<SimulateResponse>("/simulate", { method: "POST", body: JSON.stringify(policy) }),
+  optimize: (params: {
+    max_budget_inr_crore: number;
+    max_mobility_loss_pct: number;
+    pop_size?: number;
+    n_gen?: number;
+  }) => requestJson<OptimizeResponse>("/optimize", { method: "POST", body: JSON.stringify(params) }),
+  refreshData: () =>
+    requestJson<{ status: string; total_rows: number; latest_observed_ts: string }>("/refresh-data", {
+      method: "POST",
+      body: JSON.stringify({ past_days: 90, forecast_days: 3 }),
+    }),
+  chat: (payload: {
+    message: string;
+    station_id?: string | null;
+    policy?: PolicyInput | null;
+    max_budget_inr_crore?: number;
+    max_mobility_loss_pct?: number;
+  }) => requestJson<ChatResponse>("/chat", { method: "POST", body: JSON.stringify(payload) }),
+};

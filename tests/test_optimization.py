@@ -1,0 +1,127 @@
+"""Verification tests for Phase 3: Carbon Inventory, What-If Simulator, and NSGA-II Optimizer."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from ml.optimization.carbon_inventory import compute_sectoral_co2e
+from ml.optimization.policy_optimizer import optimize_policy_portfolios
+from ml.optimization.what_if_simulator import (
+    PolicyPortfolio,
+    evaluate_policy_batch,
+    load_simulation_context,
+    simulate_what_if,
+)
+
+
+def test_carbon_inventory_baseline_and_separation() -> None:
+    ctx = load_simulation_context()
+    base_summary, base_zones = compute_sectoral_co2e(ctx.stations_df)
+
+    # Physical sanity for Delhi NCT daily GHG scale (~100k - 180k tCO2e/day)
+    assert 100_000.0 <= base_summary.net_total_tonnes_day <= 180_000.0
+    assert 35.0 <= base_summary.annualized_mt_co2e <= 66.0
+    assert base_summary.tree_sequestration_tonnes_day == 0.0
+    assert len(base_zones) == 22
+    assert np.isclose(base_zones["net_co2e_t_day"].sum(), base_summary.net_total_tonnes_day, atol=2.0)
+
+    # Strict separation: scaling PM2.5 does not alter CO2e inventory
+    ctx_high_pm = load_simulation_context(baseline_pm25_override=ctx.baseline_pm25 * 2.0)
+    assert np.isclose(ctx_high_pm.baseline_co2e_t_day, ctx.baseline_co2e_t_day, atol=1e-6)
+
+    # EV + solar grid coupling saves more CO2e than EV alone + solar alone overlap check
+    s_ev, _ = compute_sectoral_co2e(ctx.stations_df, ev_adoption_pct=50.0)
+    s_sol, _ = compute_sectoral_co2e(ctx.stations_df, solar_grid_shift_pct=60.0)
+    s_both, _ = compute_sectoral_co2e(ctx.stations_df, ev_adoption_pct=50.0, solar_grid_shift_pct=60.0)
+    assert s_both.net_total_tonnes_day < s_ev.net_total_tonnes_day
+    assert s_both.net_total_tonnes_day < s_sol.net_total_tonnes_day
+
+
+def test_what_if_simulator_zero_and_max_sanity() -> None:
+    ctx = load_simulation_context()
+
+    # Zero intervention -> exact zero deltas
+    zero_res = simulate_what_if(PolicyPortfolio(), ctx=ctx)
+    assert zero_res["co2e_reduction_tonnes_day"] == 0.0
+    assert zero_res["pm25_delta_mean"] == 0.0
+    assert zero_res["equity_weighted_pm25_delta"] == 0.0
+    assert zero_res["annual_cost_inr_crore"] == 0.0
+    assert zero_res["mobility_loss_pct"] == 0.0
+    assert len(zero_res["station_impacts"]) == 22
+
+    # Maximum intervention -> realistic reduction bounded by regional background floor
+    max_pol = PolicyPortfolio(
+        traffic_reduction_pct=50.0,
+        ev_adoption_pct=80.0,
+        diesel_restriction_pct=100.0,
+        building_efficiency_pct=45.0,
+        solar_grid_shift_pct=75.0,
+        urban_trees_thousands=500.0,
+    )
+    max_res = simulate_what_if(max_pol, ctx=ctx)
+    assert max_res["co2e_reduction_pct"] > 40.0
+    assert max_res["pm25_delta_mean"] < -10.0
+    # Regional NCR background keeps ambient PM2.5 physically > 40% of baseline
+    assert max_res["simulated_pm25_mean"] > 0.40 * max_res["baseline_pm25_mean"]
+    assert max_res["simulated_equity_weighted_pm25"] < max_res["baseline_equity_weighted_pm25"]
+
+    # Batch evaluator matches single-policy simulate_what_if
+    batch = evaluate_policy_batch(max_pol.to_vector()[None, :], ctx)
+    assert np.isclose(batch["co2e_tonnes_day"][0], max_res["simulated_co2e"]["net_total_tonnes_day"], atol=0.1)
+    assert np.isclose(batch["equity_pm25"][0], max_res["simulated_equity_weighted_pm25"], atol=0.05)
+    assert np.isclose(batch["cost_inr_crore"][0], max_res["annual_cost_inr_crore"], atol=0.05)
+
+
+def test_nsga2_pareto_bundles_and_constraints() -> None:
+    ctx = load_simulation_context()
+    max_budget = 4500.0
+    max_mob = 20.0
+
+    opt = optimize_policy_portfolios(
+        max_budget_inr_crore=max_budget,
+        max_mobility_loss_pct=max_mob,
+        pop_size=70,
+        n_gen=80,
+        seed=42,
+        ctx=ctx,
+    )
+
+    assert opt["pareto_count"] >= 10
+    for pt in opt["pareto_front"]:
+        assert pt["annual_cost_inr_crore"] <= max_budget + 1e-4
+        assert pt["mobility_loss_pct"] <= max_mob + 1e-4
+
+    bundles = opt["bundles"]
+    assert set(bundles.keys()) == {"Low-Cost", "Balanced", "Max-Equity"}
+
+    low = bundles["Low-Cost"]
+    bal = bundles["Balanced"]
+    eq = bundles["Max-Equity"]
+
+    for b in (low, bal, eq):
+        assert b["annual_cost_inr_crore"] <= max_budget + 1e-4
+        assert b["mobility_loss_pct"] <= max_mob + 1e-4
+        assert b["co2e_reduction_tonnes_day"] > 1000.0
+        assert b["equity_weighted_pm25_delta"] < -1.0
+
+    # Non-trivial Pareto ordering across Cost vs. Equity Exposure
+    assert low["annual_cost_inr_crore"] < bal["annual_cost_inr_crore"]
+    assert bal["annual_cost_inr_crore"] <= eq["annual_cost_inr_crore"] + 1e-4
+    assert eq["simulated_equity_weighted_pm25"] < low["simulated_equity_weighted_pm25"]
+    assert low["policy"] != bal["policy"]
+    assert bal["policy"] != eq["policy"]
+
+
+def test_nsga2_tight_budget_feasibility() -> None:
+    opt_tight = optimize_policy_portfolios(
+        max_budget_inr_crore=1800.0,
+        max_mobility_loss_pct=12.0,
+        pop_size=60,
+        n_gen=60,
+        seed=7,
+    )
+    assert opt_tight["pareto_count"] >= 5
+    for b in opt_tight["bundles"].values():
+        assert b["annual_cost_inr_crore"] <= 1800.0 + 1e-4
+        assert b["mobility_loss_pct"] <= 12.0 + 1e-4

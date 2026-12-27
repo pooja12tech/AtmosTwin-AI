@@ -1,0 +1,4835 @@
+{
+  "global_importance": {
+    "+24h": [
+      {
+        "feature": "pm25_lag_0",
+        "label": "Current PM2.5 (t)",
+        "mean_abs_shap": 7.527
+      },
+      {
+        "feature": "fut24_mean_boundary_layer_height",
+        "label": "24h Mean Forecast BLH (m)",
+        "mean_abs_shap": 4.99
+      },
+      {
+        "feature": "orig_wind_u",
+        "label": "Origin Zonal Wind (u)",
+        "mean_abs_shap": 4.095
+      },
+      {
+        "feature": "fut_boundary_layer_height",
+        "label": "Forecast Boundary Layer Height (m)",
+        "mean_abs_shap": 3.4
+      },
+      {
+        "feature": "fut24_mean_precipitation",
+        "label": "24h Mean Forecast Precipitation",
+        "mean_abs_shap": 3.127
+      },
+      {
+        "feature": "fut_upwind_ventilation",
+        "label": "Forecast Upwind Ventilation",
+        "mean_abs_shap": 2.713
+      },
+      {
+        "feature": "pm25_lag_1",
+        "label": "PM2.5 (t-1h)",
+        "mean_abs_shap": 2.555
+      },
+      {
+        "feature": "pm25_roll24_mean",
+        "label": "24h Rolling Mean PM2.5",
+        "mean_abs_shap": 2.387
+      },
+      {
+        "feature": "pm25_roll72_std",
+        "label": "72h Rolling Std PM2.5",
+        "mean_abs_shap": 2.361
+      },
+      {
+        "feature": "pm25_roll24_std",
+        "label": "24h Rolling Std PM2.5",
+        "mean_abs_shap": 2.292
+      },
+      {
+        "feature": "pm10_t0",
+        "label": "Origin PM10 (t)",
+        "mean_abs_shap": 1.871
+      },
+      {
+        "feature": "orig_temperature_2m",
+        "label": "Origin Temperature (\u00b0C)",
+        "mean_abs_shap": 1.758
+      },
+      {
+        "feature": "sulphur_dioxide_t0",
+        "label": "Origin SO2 (t)",
+        "mean_abs_shap": 1.524
+      },
+      {
+        "feature": "ozone_lag24",
+        "label": "Origin O3 (t-24h)",
+        "mean_abs_shap": 1.48
+      },
+      {
+        "feature": "pm25_lag_72",
+        "label": "PM2.5 (t-72h)",
+        "mean_abs_shap": 1.404
+      }
+    ],
+    "+48h": [
+      {
+        "feature": "fut_boundary_layer_height",
+        "label": "Forecast Boundary Layer Height (m)",
+        "mean_abs_shap": 7.223
+      },
+      {
+        "feature": "fut24_mean_boundary_layer_height",
+        "label": "24h Mean Forecast BLH (m)",
+        "mean_abs_shap": 4.335
+      },
+      {
+        "feature": "fut24_mean_precipitation",
+        "label": "24h Mean Forecast Precipitation",
+        "mean_abs_shap": 3.852
+      },
+      {
+        "feature": "fut_upwind_ventilation",
+        "label": "Forecast Upwind Ventilation",
+        "mean_abs_shap": 2.97
+      },
+      {
+        "feature": "pm25_roll24_std",
+        "label": "24h Rolling Std PM2.5",
+        "mean_abs_shap": 2.813
+      },
+      {
+        "feature": "orig_wind_u",
+        "label": "Origin Zonal Wind (u)",
+        "mean_abs_shap": 2.567
+      },
+      {
+        "feature": "pm25_lag_0",
+        "label": "Current PM2.5 (t)",
+        "mean_abs_shap": 2.408
+      },
+      {
+        "feature": "pm25_roll24_mean",
+        "label": "24h Rolling Mean PM2.5",
+        "mean_abs_shap": 1.928
+      },
+      {
+        "feature": "orig_boundary_layer_height",
+        "label": "Origin Boundary Layer Height (m)",
+        "mean_abs_shap": 1.771
+      },
+      {
+        "feature": "fut_dow_sin",
+        "label": "Weekly Cycle (sin)",
+        "mean_abs_shap": 1.754
+      },
+      {
+        "feature": "fut24_mean_relative_humidity_2m",
+        "label": "24h Mean Forecast Humidity (%)",
+        "mean_abs_shap": 1.537
+      },
+      {
+        "feature": "city_mean_pm25_t0",
+        "label": "Delhi City-Wide Mean PM2.5 (t)",
+        "mean_abs_shap": 1.433
+      },
+      {
+        "feature": "orig_surface_pressure",
+        "label": "Orig Surface Pressure",
+        "mean_abs_shap": 1.393
+      },
+      {
+        "feature": "nitrogen_dioxide_t0",
+        "label": "Origin NO2 (t)",
+        "mean_abs_shap": 1.307
+      },
+      {
+        "feature": "latitude",
+        "label": "Latitude",
+        "mean_abs_shap": 1.293
+      }
+    ],
+    "+72h": [
+      {
+        "feature": "fut_boundary_layer_height",
+        "label": "Forecast Boundary Layer Height (m)",
+        "mean_abs_shap": 8.39
+      },
+      {
+        "feature": "fut24_mean_relative_humidity_2m",
+        "label": "24h Mean Forecast Humidity (%)",
+        "mean_abs_shap": 3.096
+      },
+      {
+        "feature": "fut24_mean_precipitation",
+        "label": "24h Mean Forecast Precipitation",
+        "mean_abs_shap": 2.847
+      },
+      {
+        "feature": "fut_upwind_ventilation",
+        "label": "Forecast Upwind Ventilation",
+        "mean_abs_shap": 1.869
+      },
+      {
+        "feature": "fut24_mean_boundary_layer_height",
+        "label": "24h Mean Forecast BLH (m)",
+        "mean_abs_shap": 1.836
+      },
+      {
+        "feature": "pm25_roll72_std",
+        "label": "72h Rolling Std PM2.5",
+        "mean_abs_shap": 1.753
+      },
+      {
+        "feature": "orig_temperature_2m",
+        "label": "Origin Temperature (\u00b0C)",
+        "mean_abs_shap": 1.527
+      },
+      {
+        "feature": "fut_ventilation_index",
+        "label": "Forecast Ventilation Index",
+        "mean_abs_shap": 1.046
+      },
+      {
+        "feature": "orig_wind_u",
+        "label": "Origin Zonal Wind (u)",
+        "mean_abs_shap": 0.888
+      },
+      {
+        "feature": "ozone_t0",
+        "label": "Origin O3 (t)",
+        "mean_abs_shap": 0.82
+      },
+      {
+        "feature": "fut_temperature_2m",
+        "label": "Forecast Temperature (\u00b0C)",
+        "mean_abs_shap": 0.79
+      },
+      {
+        "feature": "fut_surface_pressure",
+        "label": "Forecast Surface Pressure (hPa)",
+        "mean_abs_shap": 0.7
+      },
+      {
+        "feature": "orig_surface_pressure",
+        "label": "Orig Surface Pressure",
+        "mean_abs_shap": 0.685
+      },
+      {
+        "feature": "pm10_t0",
+        "label": "Origin PM10 (t)",
+        "mean_abs_shap": 0.573
+      },
+      {
+        "feature": "pm25_roll72_mean",
+        "label": "72h Rolling Mean PM2.5",
+        "mean_abs_shap": 0.552
+      }
+    ]
+  },
+  "station_explanations": {
+    "DL_ANAND_VIHAR": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 46.14,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.647
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.079
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 960.0,
+            "shap_value": -3.232
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.043
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.66
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9776.469,
+            "shap_value": -2.028
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -1.933
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.914
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.923,
+            "shap_value": 1.868
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.5,
+            "shap_value": 1.711
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 60.12,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 830.0,
+            "shap_value": -7.328
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 187.917,
+            "shap_value": 4.276
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -3.951
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 3882.585,
+            "shap_value": -2.953
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.851
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1285.0,
+            "shap_value": -2.606
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.923,
+            "shap_value": 2.582
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.42
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.5,
+            "shap_value": 1.981
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.665
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 65.85,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 695.0,
+            "shap_value": -8.126
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 75.5,
+            "shap_value": -5.905
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.908
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.09
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 153.333,
+            "shap_value": 2.05
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.6,
+            "shap_value": -1.854
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.5,
+            "shap_value": 1.751
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4715.669,
+            "shap_value": -1.708
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.329
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.138
+          }
+        ]
+      }
+    },
+    "DL_ASHOK_VIHAR": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.6,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.568
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.126
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 990.0,
+            "shap_value": -3.193
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.033
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.699
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.098
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 10360.538,
+            "shap_value": -2.017
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.351,
+            "shap_value": 1.937
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.919
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 127.0,
+            "shap_value": -1.581
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 58.96,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 835.0,
+            "shap_value": -7.512
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.268
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 183.542,
+            "shap_value": 3.305
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4071.54,
+            "shap_value": -2.852
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.739
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.351,
+            "shap_value": 2.612
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.4
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1305.0,
+            "shap_value": -2.305
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.676
+          },
+          {
+            "feature": "fut_dow_sin",
+            "label": "Weekly Cycle (sin)",
+            "feature_value": 0.975,
+            "shap_value": 1.622
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 66.18,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 750.0,
+            "shap_value": -7.894
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 74.25,
+            "shap_value": -4.739
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.738
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 166.667,
+            "shap_value": 2.313
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.033
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.8,
+            "shap_value": -1.851
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5050.554,
+            "shap_value": -1.521
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.333
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.19
+          },
+          {
+            "feature": "fut_ventilation_index",
+            "label": "Forecast Ventilation Index",
+            "feature_value": 4950.0,
+            "shap_value": -1.034
+          }
+        ]
+      }
+    },
+    "DL_BAWANA": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.79,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.578
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.113
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 995.0,
+            "shap_value": -3.192
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.039
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.3,
+            "shap_value": 2.529
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 10752.678,
+            "shap_value": -2.088
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.079
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.943
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 10.767,
+            "shap_value": 1.942
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 127.0,
+            "shap_value": -1.57
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 58.76,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 915.0,
+            "shap_value": -7.492
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.293
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 195.0,
+            "shap_value": 3.638
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4498.738,
+            "shap_value": -2.852
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.691
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 10.767,
+            "shap_value": 2.634
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1305.0,
+            "shap_value": -2.573
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.389
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.689
+          },
+          {
+            "feature": "fut_dow_sin",
+            "label": "Weekly Cycle (sin)",
+            "feature_value": 0.975,
+            "shap_value": 1.649
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 66.83,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 770.0,
+            "shap_value": -7.959
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 72.792,
+            "shap_value": -3.396
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.344
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 176.875,
+            "shap_value": 2.292
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.3,
+            "shap_value": 2.047
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": -1.849
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5364.845,
+            "shap_value": -1.564
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.357
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -1.298
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.173
+          }
+        ]
+      }
+    },
+    "DL_DWARKA_S8": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 50.1,
+        "actual_pm25": 35.9,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -14.035
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -3.855
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 960.0,
+            "shap_value": -2.952
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.907
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9949.764,
+            "shap_value": -1.98
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.2,
+            "shap_value": 1.932
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.896
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.966,
+            "shap_value": 1.662
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 131.0,
+            "shap_value": -1.557
+          },
+          {
+            "feature": "pm25_roll24_mean",
+            "label": "24h Rolling Mean PM2.5",
+            "feature_value": 54.0,
+            "shap_value": -1.394
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 61.0,
+        "actual_pm25": 56.3,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 1015.0,
+            "shap_value": -7.647
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 216.042,
+            "shap_value": 4.877
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -3.818
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.692
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4617.854,
+            "shap_value": -2.646
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.966,
+            "shap_value": 2.614
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1295.0,
+            "shap_value": -2.544
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.08
+          },
+          {
+            "feature": "pm25_roll24_std",
+            "label": "24h Rolling Std PM2.5",
+            "feature_value": 15.161,
+            "shap_value": 1.555
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 131.0,
+            "shap_value": -1.544
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 80.7,
+        "actual_pm25": 79.9,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 735.0,
+            "shap_value": -7.56
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 187.708,
+            "shap_value": 3.477
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.2,
+            "shap_value": 3.076
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 69.792,
+            "shap_value": 2.796
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.297
+          },
+          {
+            "feature": "upwind_pm25_diff_t0",
+            "label": "Upwind vs Local PM2.5 Gradient",
+            "feature_value": -1.697,
+            "shap_value": 1.875
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 33.474,
+            "shap_value": 1.78
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 19.0,
+            "shap_value": -1.538
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 131.0,
+            "shap_value": -1.467
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -1.07
+          }
+        ]
+      }
+    },
+    "DL_IGI_T3": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 51.96,
+        "actual_pm25": 35.9,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -13.926
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -3.773
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 960.0,
+            "shap_value": -2.927
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.85
+          },
+          {
+            "feature": "latitude",
+            "label": "Latitude",
+            "feature_value": 28.563,
+            "shap_value": 2.094
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9736.618,
+            "shap_value": -1.937
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 1.932
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.898
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.966,
+            "shap_value": 1.645
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 131.0,
+            "shap_value": -1.565
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 67.1,
+        "actual_pm25": 56.3,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 1015.0,
+            "shap_value": -7.635
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 216.042,
+            "shap_value": 5.727
+          },
+          {
+            "feature": "latitude",
+            "label": "Latitude",
+            "feature_value": 28.563,
+            "shap_value": 3.99
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -3.754
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.587
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.966,
+            "shap_value": 2.542
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1295.0,
+            "shap_value": -2.521
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4414.349,
+            "shap_value": -2.44
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -1.929
+          },
+          {
+            "feature": "pm25_roll24_std",
+            "label": "24h Rolling Std PM2.5",
+            "feature_value": 15.161,
+            "shap_value": 1.723
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 73.24,
+        "actual_pm25": 79.9,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 735.0,
+            "shap_value": -8.832
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 187.708,
+            "shap_value": 3.324
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 3.17
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 69.75,
+            "shap_value": 2.263
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.128
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 33.474,
+            "shap_value": 1.789
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.9,
+            "shap_value": -1.538
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 131.0,
+            "shap_value": -1.47
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -1.339
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5011.956,
+            "shap_value": -1.101
+          }
+        ]
+      }
+    },
+    "DL_ITO": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.53,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.655
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.212
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 960.0,
+            "shap_value": -3.197
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.072
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.662
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9877.758,
+            "shap_value": -2.023
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.022
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.897
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.923,
+            "shap_value": 1.874
+          },
+          {
+            "feature": "pm25_roll24_mean",
+            "label": "24h Rolling Mean PM2.5",
+            "feature_value": 54.962,
+            "shap_value": -1.519
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 58.84,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 830.0,
+            "shap_value": -7.526
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 187.917,
+            "shap_value": 4.308
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.099
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4014.37,
+            "shap_value": -2.978
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.774
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1285.0,
+            "shap_value": -2.605
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.923,
+            "shap_value": 2.599
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.42
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.659
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 127.0,
+            "shap_value": -1.571
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 65.87,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 695.0,
+            "shap_value": -8.094
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 75.5,
+            "shap_value": -5.862
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.874
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.147
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 153.333,
+            "shap_value": 2.05
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.6,
+            "shap_value": -1.831
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4818.945,
+            "shap_value": -1.735
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 990.9,
+            "shap_value": 1.444
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.322
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.138
+          }
+        ]
+      }
+    },
+    "DL_JAHANGIRPURI": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.68,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.561
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.132
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 990.0,
+            "shap_value": -3.19
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.029
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.2,
+            "shap_value": 2.694
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.1
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 10769.195,
+            "shap_value": -2.019
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.351,
+            "shap_value": 1.944
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.918
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 127.0,
+            "shap_value": -1.585
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 59.07,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 835.0,
+            "shap_value": -7.502
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.264
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 183.542,
+            "shap_value": 3.28
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4096.484,
+            "shap_value": -2.851
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.741
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.351,
+            "shap_value": 2.695
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.418
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1305.0,
+            "shap_value": -2.307
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.677
+          },
+          {
+            "feature": "fut_dow_sin",
+            "label": "Weekly Cycle (sin)",
+            "feature_value": 0.975,
+            "shap_value": 1.616
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 67.04,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 750.0,
+            "shap_value": -8.211
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 74.25,
+            "shap_value": -4.854
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.938
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 166.667,
+            "shap_value": 2.271
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.2,
+            "shap_value": 2.147
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.8,
+            "shap_value": -1.829
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5280.589,
+            "shap_value": -1.531
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 990.7,
+            "shap_value": 1.36
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.333
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.19
+          }
+        ]
+      }
+    },
+    "DL_MANDIR_MARG": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.53,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.46
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.369
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 975.0,
+            "shap_value": -3.189
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.057
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.0,
+            "shap_value": 2.697
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9908.764,
+            "shap_value": -2.067
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.026
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.848,
+            "shap_value": 1.929
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.88
+          },
+          {
+            "feature": "pm25_roll24_mean",
+            "label": "24h Rolling Mean PM2.5",
+            "feature_value": 54.962,
+            "shap_value": -1.548
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 58.02,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 845.0,
+            "shap_value": -7.517
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.283
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4002.433,
+            "shap_value": -2.851
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 186.458,
+            "shap_value": 2.755
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.696
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.848,
+            "shap_value": 2.528
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.367
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1290.0,
+            "shap_value": -2.307
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.66
+          },
+          {
+            "feature": "fut_dow_sin",
+            "label": "Weekly Cycle (sin)",
+            "feature_value": 0.975,
+            "shap_value": 1.621
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 64.2,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 715.0,
+            "shap_value": -8.166
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 72.083,
+            "shap_value": -3.374
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 168.125,
+            "shap_value": 2.369
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.145
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.0,
+            "shap_value": 2.078
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.7,
+            "shap_value": -1.848
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4833.005,
+            "shap_value": -1.59
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -1.432
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.333
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.138
+          }
+        ]
+      }
+    },
+    "DL_MUNDKA": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.65,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.559
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.143
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 990.0,
+            "shap_value": -3.19
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.047
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.3,
+            "shap_value": 2.519
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.099
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 10746.65,
+            "shap_value": -2.095
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.866,
+            "shap_value": 1.941
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.929
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 127.0,
+            "shap_value": -1.577
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 58.76,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 940.0,
+            "shap_value": -7.45
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.312
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 198.333,
+            "shap_value": 3.785
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4366.987,
+            "shap_value": -2.863
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.707
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.866,
+            "shap_value": 2.614
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1310.0,
+            "shap_value": -2.576
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.434
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.672
+          },
+          {
+            "feature": "fut_dow_sin",
+            "label": "Weekly Cycle (sin)",
+            "feature_value": 0.975,
+            "shap_value": 1.627
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 69.4,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 735.0,
+            "shap_value": -8.76
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.523
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.3,
+            "shap_value": 2.316
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 182.5,
+            "shap_value": 2.242
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 71.167,
+            "shap_value": -1.849
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": -1.77
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5310.484,
+            "shap_value": -1.471
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.406
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 990.8,
+            "shap_value": 1.32
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.204
+          }
+        ]
+      }
+    },
+    "DL_NAJAFGARH": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.57,
+        "actual_pm25": 27.9,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 18.4,
+            "shap_value": -14.214
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 19.8,
+            "shap_value": -4.619
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 20.6,
+            "shap_value": -3.451
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 965.0,
+            "shap_value": -3.239
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 298.958,
+            "shap_value": 2.975
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.3,
+            "shap_value": 2.593
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9888.0,
+            "shap_value": -2.25
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.225,
+            "shap_value": -2.087
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.821
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.192,
+            "shap_value": 1.75
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 62.76,
+        "actual_pm25": 39.7,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 1040.0,
+            "shap_value": -7.293
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 208.958,
+            "shap_value": 5.643
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 18.4,
+            "shap_value": -4.257
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.739
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5176.5,
+            "shap_value": -2.703
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1335.0,
+            "shap_value": -2.606
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.192,
+            "shap_value": 2.375
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 20.6,
+            "shap_value": -2.257
+          },
+          {
+            "feature": "pm25_roll24_std",
+            "label": "24h Rolling Std PM2.5",
+            "feature_value": 15.031,
+            "shap_value": 1.537
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 121.0,
+            "shap_value": -1.5
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 67.83,
+        "actual_pm25": 66.8,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 785.0,
+            "shap_value": -8.551
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 71.917,
+            "shap_value": -3.266
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.455
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 188.958,
+            "shap_value": 2.239
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.3,
+            "shap_value": 2.128
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5512.5,
+            "shap_value": -1.596
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 19.2,
+            "shap_value": -1.57
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 121.0,
+            "shap_value": -1.554
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 990.9,
+            "shap_value": 1.236
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.563,
+            "shap_value": 1.146
+          }
+        ]
+      }
+    },
+    "DL_NARELA": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 47.27,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.373
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.187
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 990.0,
+            "shap_value": -3.068
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.946
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.498
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.081
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 11022.566,
+            "shap_value": -2.037
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.906
+          },
+          {
+            "feature": "fut24_mean_wind_speed_10m",
+            "label": "24h Mean Forecast Wind Speed",
+            "feature_value": 10.321,
+            "shap_value": 1.789
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 11.509,
+            "shap_value": 1.777
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 60.6,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 935.0,
+            "shap_value": -7.491
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 199.375,
+            "shap_value": 4.648
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.115
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4469.415,
+            "shap_value": -2.872
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.762
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 11.509,
+            "shap_value": 2.684
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1280.0,
+            "shap_value": -2.602
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.412
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 69.0,
+            "shap_value": 1.759
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.689
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 66.18,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 785.0,
+            "shap_value": -8.154
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 75.083,
+            "shap_value": -4.8
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.832
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 168.958,
+            "shap_value": 2.189
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.051
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": -1.855
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5283.536,
+            "shap_value": -1.55
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.357
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.16
+          },
+          {
+            "feature": "fut_ventilation_index",
+            "label": "Forecast Ventilation Index",
+            "feature_value": 7222.0,
+            "shap_value": -1.034
+          }
+        ]
+      }
+    },
+    "DL_NEHRU_NAGAR": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 52.5,
+        "actual_pm25": 35.9,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -14.0
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -3.697
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 935.0,
+            "shap_value": -2.901
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.874
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.0,
+            "shap_value": 2.073
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.907
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9676.055,
+            "shap_value": -1.895
+          },
+          {
+            "feature": "latitude",
+            "label": "Latitude",
+            "feature_value": 28.568,
+            "shap_value": 1.805
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.848,
+            "shap_value": 1.586
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 131.0,
+            "shap_value": -1.514
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 66.18,
+        "actual_pm25": 56.3,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 890.0,
+            "shap_value": -7.651
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 193.125,
+            "shap_value": 4.489
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -3.6
+          },
+          {
+            "feature": "latitude",
+            "label": "Latitude",
+            "feature_value": 28.568,
+            "shap_value": 2.958
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.717
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1260.0,
+            "shap_value": -2.571
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.848,
+            "shap_value": 2.554
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4237.387,
+            "shap_value": -2.441
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.283
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 68.792,
+            "shap_value": 1.732
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 69.42,
+        "actual_pm25": 79.9,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 660.0,
+            "shap_value": -7.813
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 73.708,
+            "shap_value": -5.09
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.804
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 157.292,
+            "shap_value": 2.369
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.0,
+            "shap_value": 2.233
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 33.474,
+            "shap_value": 2.123
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.6,
+            "shap_value": -1.61
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4870.771,
+            "shap_value": -1.472
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 131.0,
+            "shap_value": -1.341
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -0.994
+          }
+        ]
+      }
+    },
+    "DL_OKHLA_P2": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 51.32,
+        "actual_pm25": 35.9,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -14.035
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -3.704
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.97
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 930.0,
+            "shap_value": -2.84
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.0,
+            "shap_value": 2.1
+          },
+          {
+            "feature": "latitude",
+            "label": "Latitude",
+            "feature_value": 28.531,
+            "shap_value": 2.026
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9401.029,
+            "shap_value": -1.931
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.897
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.031,
+            "shap_value": 1.579
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 131.0,
+            "shap_value": -1.485
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 67.51,
+        "actual_pm25": 56.3,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 935.0,
+            "shap_value": -7.711
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 206.25,
+            "shap_value": 6.079
+          },
+          {
+            "feature": "latitude",
+            "label": "Latitude",
+            "feature_value": 28.531,
+            "shap_value": 3.853
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -3.581
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.669
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1245.0,
+            "shap_value": -2.571
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4073.304,
+            "shap_value": -2.485
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.031,
+            "shap_value": 2.455
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.111
+          },
+          {
+            "feature": "pm25_roll24_std",
+            "label": "24h Rolling Std PM2.5",
+            "feature_value": 15.161,
+            "shap_value": 1.703
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 66.44,
+        "actual_pm25": 79.9,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 660.0,
+            "shap_value": -8.384
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 72.75,
+            "shap_value": -3.507
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 170.0,
+            "shap_value": 2.382
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.0,
+            "shap_value": 2.318
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.056
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 33.474,
+            "shap_value": 2.011
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.7,
+            "shap_value": -1.61
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4749.675,
+            "shap_value": -1.522
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -1.436
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 131.0,
+            "shap_value": -1.367
+          }
+        ]
+      }
+    },
+    "DL_PATPARGANJ": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 46.0,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.649
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.078
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 960.0,
+            "shap_value": -3.231
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.043
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.662
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9769.276,
+            "shap_value": -2.026
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -1.925
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.916
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.923,
+            "shap_value": 1.868
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.5,
+            "shap_value": 1.738
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 60.12,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 830.0,
+            "shap_value": -7.326
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 187.917,
+            "shap_value": 4.291
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -3.956
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 3974.085,
+            "shap_value": -2.953
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.852
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1285.0,
+            "shap_value": -2.606
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.923,
+            "shap_value": 2.583
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.42
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.5,
+            "shap_value": 1.977
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.664
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 65.85,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 695.0,
+            "shap_value": -8.126
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 75.5,
+            "shap_value": -5.905
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.908
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.09
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 153.333,
+            "shap_value": 2.05
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.6,
+            "shap_value": -1.854
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.5,
+            "shap_value": 1.751
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4744.827,
+            "shap_value": -1.708
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.329
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.138
+          }
+        ]
+      }
+    },
+    "DL_PUNJABI_BAGH": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.49,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.561
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.316
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 975.0,
+            "shap_value": -3.186
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.061
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.697
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 10401.834,
+            "shap_value": -2.013
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.005
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.848,
+            "shap_value": 1.93
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.904
+          },
+          {
+            "feature": "pm25_roll24_mean",
+            "label": "24h Rolling Mean PM2.5",
+            "feature_value": 54.962,
+            "shap_value": -1.54
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 58.18,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 845.0,
+            "shap_value": -7.509
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.286
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4251.104,
+            "shap_value": -2.849
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 186.458,
+            "shap_value": 2.739
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.706
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.848,
+            "shap_value": 2.532
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.415
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1290.0,
+            "shap_value": -2.307
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.666
+          },
+          {
+            "feature": "fut_dow_sin",
+            "label": "Weekly Cycle (sin)",
+            "feature_value": 0.975,
+            "shap_value": 1.627
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 66.83,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 715.0,
+            "shap_value": -7.931
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 72.083,
+            "shap_value": -3.401
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 168.125,
+            "shap_value": 2.369
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.261
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.033
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.7,
+            "shap_value": -1.848
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5157.292,
+            "shap_value": -1.535
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.333
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -1.298
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.19
+          }
+        ]
+      }
+    },
+    "DL_RK_PURAM": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 52.36,
+        "actual_pm25": 35.9,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -14.005
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -3.657
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.915
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 950.0,
+            "shap_value": -2.878
+          },
+          {
+            "feature": "latitude",
+            "label": "Latitude",
+            "feature_value": 28.563,
+            "shap_value": 2.076
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 1.923
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.891
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9737.814,
+            "shap_value": -1.885
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.866,
+            "shap_value": 1.577
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 131.0,
+            "shap_value": -1.574
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 64.91,
+        "actual_pm25": 56.3,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 910.0,
+            "shap_value": -7.608
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 203.542,
+            "shap_value": 4.273
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -3.779
+          },
+          {
+            "feature": "latitude",
+            "label": "Latitude",
+            "feature_value": 28.563,
+            "shap_value": 3.757
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.604
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.866,
+            "shap_value": 2.569
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1270.0,
+            "shap_value": -2.544
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4268.882,
+            "shap_value": -2.389
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.103
+          },
+          {
+            "feature": "pm25_roll24_std",
+            "label": "24h Rolling Std PM2.5",
+            "feature_value": 15.161,
+            "shap_value": 1.728
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 75.34,
+        "actual_pm25": 79.9,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 710.0,
+            "shap_value": -8.085
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 174.375,
+            "shap_value": 3.171
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.935
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.149
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 70.375,
+            "shap_value": 1.852
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 33.474,
+            "shap_value": 1.783
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.8,
+            "shap_value": -1.538
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 131.0,
+            "shap_value": -1.47
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -1.439
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4920.708,
+            "shap_value": -1.323
+          }
+        ]
+      }
+    },
+    "DL_ROHINI": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.63,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.563
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.133
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 990.0,
+            "shap_value": -3.19
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.029
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.695
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.1
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 11138.494,
+            "shap_value": -2.019
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.351,
+            "shap_value": 1.945
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.918
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 127.0,
+            "shap_value": -1.587
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 59.1,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 835.0,
+            "shap_value": -7.5
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.278
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 183.542,
+            "shap_value": 3.295
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4317.007,
+            "shap_value": -2.852
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.742
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.351,
+            "shap_value": 2.687
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.437
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1305.0,
+            "shap_value": -2.306
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.676
+          },
+          {
+            "feature": "fut_dow_sin",
+            "label": "Weekly Cycle (sin)",
+            "feature_value": 0.975,
+            "shap_value": 1.623
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 67.04,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 750.0,
+            "shap_value": -7.99
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 74.25,
+            "shap_value": -4.854
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.921
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 166.667,
+            "shap_value": 2.271
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.147
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.8,
+            "shap_value": -1.851
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5516.663,
+            "shap_value": -1.521
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.333
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.19
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 990.6,
+            "shap_value": 1.158
+          }
+        ]
+      }
+    },
+    "DL_SHADIPUR": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.09,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.561
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.413
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 975.0,
+            "shap_value": -3.189
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.064
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.697
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 10060.607,
+            "shap_value": -2.029
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.008
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.848,
+            "shap_value": 1.93
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.881
+          },
+          {
+            "feature": "pm25_roll24_mean",
+            "label": "24h Rolling Mean PM2.5",
+            "feature_value": 54.962,
+            "shap_value": -1.549
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 57.84,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 845.0,
+            "shap_value": -7.582
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.277
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4167.323,
+            "shap_value": -2.835
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 186.458,
+            "shap_value": 2.754
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.703
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.848,
+            "shap_value": 2.528
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.367
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1290.0,
+            "shap_value": -2.308
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.662
+          },
+          {
+            "feature": "fut_dow_sin",
+            "label": "Weekly Cycle (sin)",
+            "feature_value": 0.975,
+            "shap_value": 1.62
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 65.98,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 715.0,
+            "shap_value": -8.062
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 72.083,
+            "shap_value": -3.356
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 168.125,
+            "shap_value": 2.369
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.196
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 1.953
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.7,
+            "shap_value": -1.848
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4942.483,
+            "shap_value": -1.535
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.333
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -1.298
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.181
+          }
+        ]
+      }
+    },
+    "DL_SIRIFORT": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 51.94,
+        "actual_pm25": 35.9,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -14.005
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -3.657
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 950.0,
+            "shap_value": -2.925
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.915
+          },
+          {
+            "feature": "latitude",
+            "label": "Latitude",
+            "feature_value": 28.55,
+            "shap_value": 2.076
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 1.923
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9633.594,
+            "shap_value": -1.905
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.891
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 131.0,
+            "shap_value": -1.58
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.866,
+            "shap_value": 1.577
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 64.91,
+        "actual_pm25": 56.3,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 910.0,
+            "shap_value": -7.606
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 203.542,
+            "shap_value": 4.273
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 24.0,
+            "shap_value": -3.779
+          },
+          {
+            "feature": "latitude",
+            "label": "Latitude",
+            "feature_value": 28.55,
+            "shap_value": 3.757
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.604
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.866,
+            "shap_value": 2.569
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1270.0,
+            "shap_value": -2.544
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4203.807,
+            "shap_value": -2.389
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.9,
+            "shap_value": -2.103
+          },
+          {
+            "feature": "pm25_roll24_std",
+            "label": "24h Rolling Std PM2.5",
+            "feature_value": 15.161,
+            "shap_value": 1.728
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 72.38,
+        "actual_pm25": 79.9,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 710.0,
+            "shap_value": -8.703
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 174.375,
+            "shap_value": 3.236
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.935
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.149
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 33.474,
+            "shap_value": 1.781
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 70.375,
+            "shap_value": 1.54
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.8,
+            "shap_value": -1.538
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 131.0,
+            "shap_value": -1.47
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 25.6,
+            "shap_value": -1.439
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4885.465,
+            "shap_value": -1.323
+          }
+        ]
+      }
+    },
+    "DL_SONIA_VIHAR": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.28,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.557
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.285
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 990.0,
+            "shap_value": -3.177
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.081
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.667
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.112
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 10040.104,
+            "shap_value": -1.984
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.735,
+            "shap_value": 1.961
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.898
+          },
+          {
+            "feature": "pm25_roll24_mean",
+            "label": "24h Rolling Mean PM2.5",
+            "feature_value": 54.962,
+            "shap_value": -1.521
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 58.83,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 830.0,
+            "shap_value": -7.359
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 191.042,
+            "shap_value": 4.186
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -3.888
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 3843.86,
+            "shap_value": -3.05
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.762
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.735,
+            "shap_value": 2.715
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1300.0,
+            "shap_value": -2.616
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -1.975
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.2,
+            "shap_value": 1.7
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.678
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 66.49,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 755.0,
+            "shap_value": -8.132
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 75.583,
+            "shap_value": -5.899
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.918
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.155
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 158.125,
+            "shap_value": 2.056
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.2,
+            "shap_value": 1.869
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.8,
+            "shap_value": -1.854
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4792.882,
+            "shap_value": -1.708
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.329
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.138
+          }
+        ]
+      }
+    },
+    "DL_VIVEK_VIHAR": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.69,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.656
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.143
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 960.0,
+            "shap_value": -3.197
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.07
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.661
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 9947.152,
+            "shap_value": -1.959
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -1.942
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.899
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.923,
+            "shap_value": 1.869
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.5,
+            "shap_value": 1.694
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 60.12,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 830.0,
+            "shap_value": -7.328
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 187.917,
+            "shap_value": 4.276
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -3.951
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 3837.757,
+            "shap_value": -2.953
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.851
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1285.0,
+            "shap_value": -2.606
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 8.923,
+            "shap_value": 2.582
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.42
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.5,
+            "shap_value": 1.981
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.665
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 65.85,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 695.0,
+            "shap_value": -8.126
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 75.5,
+            "shap_value": -5.905
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.908
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.09
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 153.333,
+            "shap_value": 2.05
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.6,
+            "shap_value": -1.854
+          },
+          {
+            "feature": "orig_surface_pressure",
+            "label": "Orig Surface Pressure",
+            "feature_value": 991.5,
+            "shap_value": 1.751
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4790.293,
+            "shap_value": -1.708
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.329
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.138
+          }
+        ]
+      }
+    },
+    "DL_WAZIRPUR": {
+      "+24h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-15 14:00:00",
+        "base_value": 80.05,
+        "predicted_pm25": 45.58,
+        "actual_pm25": 35.2,
+        "top_drivers": [
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -14.561
+          },
+          {
+            "feature": "pm10_t0",
+            "label": "Origin PM10 (t)",
+            "feature_value": 23.6,
+            "shap_value": -4.125
+          },
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 990.0,
+            "shap_value": -3.193
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -3.033
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.699
+          },
+          {
+            "feature": "pm25_roll72_mean",
+            "label": "72h Rolling Mean PM2.5",
+            "feature_value": 68.342,
+            "shap_value": -2.1
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 10409.232,
+            "shap_value": -2.017
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.351,
+            "shap_value": 1.943
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 1.918
+          },
+          {
+            "feature": "ozone_lag24",
+            "label": "Origin O3 (t-24h)",
+            "feature_value": 127.0,
+            "shap_value": -1.58
+          }
+        ]
+      },
+      "+48h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-16 14:00:00",
+        "base_value": 80.67,
+        "predicted_pm25": 59.15,
+        "actual_pm25": 62.2,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 835.0,
+            "shap_value": -7.512
+          },
+          {
+            "feature": "pm25_lag_0",
+            "label": "Current PM2.5 (t)",
+            "feature_value": 22.5,
+            "shap_value": -4.268
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 183.542,
+            "shap_value": 3.305
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 4147.903,
+            "shap_value": -2.852
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.74
+          },
+          {
+            "feature": "orig_wind_u",
+            "label": "Origin Zonal Wind (u)",
+            "feature_value": 9.351,
+            "shap_value": 2.662
+          },
+          {
+            "feature": "pm25_lag_1",
+            "label": "PM2.5 (t-1h)",
+            "feature_value": 27.4,
+            "shap_value": -2.4
+          },
+          {
+            "feature": "orig_boundary_layer_height",
+            "label": "Origin Boundary Layer Height (m)",
+            "feature_value": 1305.0,
+            "shap_value": -2.305
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.676
+          },
+          {
+            "feature": "fut_dow_sin",
+            "label": "Weekly Cycle (sin)",
+            "feature_value": 0.975,
+            "shap_value": 1.62
+          }
+        ]
+      },
+      "+72h": {
+        "origin_ts": "2026-12-14 14:00:00",
+        "target_ts": "2026-12-17 14:00:00",
+        "base_value": 79.33,
+        "predicted_pm25": 66.18,
+        "actual_pm25": 66.4,
+        "top_drivers": [
+          {
+            "feature": "fut_boundary_layer_height",
+            "label": "Forecast Boundary Layer Height (m)",
+            "feature_value": 750.0,
+            "shap_value": -7.894
+          },
+          {
+            "feature": "fut24_mean_relative_humidity_2m",
+            "label": "24h Mean Forecast Humidity (%)",
+            "feature_value": 74.25,
+            "shap_value": -4.739
+          },
+          {
+            "feature": "fut24_mean_precipitation",
+            "label": "24h Mean Forecast Precipitation",
+            "feature_value": 0.0,
+            "shap_value": 2.814
+          },
+          {
+            "feature": "fut24_mean_boundary_layer_height",
+            "label": "24h Mean Forecast BLH (m)",
+            "feature_value": 166.667,
+            "shap_value": 2.313
+          },
+          {
+            "feature": "orig_temperature_2m",
+            "label": "Origin Temperature (\u00b0C)",
+            "feature_value": 19.1,
+            "shap_value": 2.018
+          },
+          {
+            "feature": "fut_temperature_2m",
+            "label": "Forecast Temperature (\u00b0C)",
+            "feature_value": 18.8,
+            "shap_value": -1.851
+          },
+          {
+            "feature": "fut_upwind_ventilation",
+            "label": "Forecast Upwind Ventilation",
+            "feature_value": 5113.471,
+            "shap_value": -1.521
+          },
+          {
+            "feature": "ozone_t0",
+            "label": "Origin O3 (t)",
+            "feature_value": 126.0,
+            "shap_value": -1.333
+          },
+          {
+            "feature": "pm25_roll72_std",
+            "label": "72h Rolling Std PM2.5",
+            "feature_value": 28.429,
+            "shap_value": 1.19
+          },
+          {
+            "feature": "fut_ventilation_index",
+            "label": "Forecast Ventilation Index",
+            "feature_value": 4950.0,
+            "shap_value": -1.034
+          }
+        ]
+      }
+    }
+  }
+}
