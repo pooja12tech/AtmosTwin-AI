@@ -994,6 +994,211 @@ class AtmosTwinService:
             edges_df=self.edges_df,
         )
 
+    def get_history_trends(
+        self,
+        station_id: str | None = None,
+        days: int = 90,
+        granularity: str = "daily",
+    ) -> dict[str, Any]:
+        """Query DuckDB for historical air-quality trends, diurnal cycle, zones, AQI dist, and correlations."""
+        station_name = "All Delhi NCT"
+        if station_id is not None and station_id != "":
+            st_info = self._validate_station(station_id)
+            station_name = str(st_info.get("name", station_id))
+        else:
+            station_id = None
+
+        cutoff_ts = pd.Timestamp(self.latest_observed_ts) - pd.Timedelta(days=int(days))
+        cutoff_str = cutoff_ts.strftime("%Y-%m-%d %H:%M:%S")
+        bucket_sql = "date_trunc('day', e.timestamp)" if granularity == "daily" else "e.timestamp"
+
+        con = duckdb.connect(str(DUCKDB_PATH), read_only=True)
+        try:
+            # 1. City-wide baseline series (mean, max, equity-weighted)
+            city_sql = f"""
+                SELECT
+                    {bucket_sql} AS ts,
+                    AVG(e.pm2_5) AS city_mean_pm25,
+                    MAX(e.pm2_5) AS city_max_pm25,
+                    SUM(e.pm2_5 * s.equity_weight) / NULLIF(SUM(s.equity_weight), 0) AS equity_weighted_pm25,
+                    AVG(e.pm10) AS pm10,
+                    AVG(e.nitrogen_dioxide) AS nitrogen_dioxide,
+                    AVG(e.cpcb_aqi_pm25) AS cpcb_aqi_pm25,
+                    AVG(e.wind_speed_10m) AS wind_speed_10m,
+                    AVG(e.boundary_layer_height) AS boundary_layer_height,
+                    AVG(e.ventilation_index) AS ventilation_index,
+                    AVG(e.temperature_2m) AS temperature_2m
+                FROM hourly_env e
+                JOIN stations s ON e.station_id = s.station_id
+                WHERE e.is_forecast_horizon = 0 AND e.timestamp >= CAST(? AS TIMESTAMP)
+                GROUP BY 1
+                ORDER BY 1
+            """
+            city_df = con.execute(city_sql, [cutoff_str]).df()
+
+            if station_id is not None:
+                st_sql = f"""
+                    SELECT
+                        {bucket_sql} AS ts,
+                        AVG(e.pm2_5) AS pm2_5,
+                        AVG(e.pm10) AS pm10,
+                        AVG(e.nitrogen_dioxide) AS nitrogen_dioxide,
+                        AVG(e.cpcb_aqi_pm25) AS cpcb_aqi_pm25,
+                        AVG(e.wind_speed_10m) AS wind_speed_10m,
+                        AVG(e.boundary_layer_height) AS boundary_layer_height,
+                        AVG(e.ventilation_index) AS ventilation_index,
+                        AVG(e.temperature_2m) AS temperature_2m
+                    FROM hourly_env e
+                    WHERE e.is_forecast_horizon = 0
+                      AND e.timestamp >= CAST(? AS TIMESTAMP)
+                      AND e.station_id = ?
+                    GROUP BY 1
+                    ORDER BY 1
+                """
+                st_df = con.execute(st_sql, [cutoff_str, station_id]).df()
+                merged = st_df.merge(city_df[["ts", "city_mean_pm25"]], on="ts", how="left")
+                series_out = [
+                    {
+                        "timestamp": str(r.ts),
+                        "pm2_5": round(float(r.pm2_5), 2),
+                        "city_mean_pm25": round(float(r.city_mean_pm25), 2),
+                        "pm10": round(float(r.pm10), 2),
+                        "nitrogen_dioxide": round(float(r.nitrogen_dioxide), 2),
+                        "cpcb_aqi_pm25": round(float(r.cpcb_aqi_pm25), 1),
+                        "wind_speed_10m": round(float(r.wind_speed_10m), 2),
+                        "boundary_layer_height": round(float(r.boundary_layer_height), 1),
+                        "ventilation_index": round(float(r.ventilation_index), 1),
+                        "temperature_2m": round(float(r.temperature_2m), 2),
+                    }
+                    for r in merged.itertuples()
+                ]
+                filter_sql = "AND e.station_id = ?"
+                filter_params: list[Any] = [cutoff_str, station_id]
+            else:
+                series_out = [
+                    {
+                        "timestamp": str(r.ts),
+                        "pm2_5": round(float(r.city_mean_pm25), 2),
+                        "city_mean_pm25": round(float(r.city_mean_pm25), 2),
+                        "city_max_pm25": round(float(r.city_max_pm25), 2),
+                        "equity_weighted_pm25": round(float(r.equity_weighted_pm25), 2),
+                        "pm10": round(float(r.pm10), 2),
+                        "nitrogen_dioxide": round(float(r.nitrogen_dioxide), 2),
+                        "cpcb_aqi_pm25": round(float(r.cpcb_aqi_pm25), 1),
+                        "wind_speed_10m": round(float(r.wind_speed_10m), 2),
+                        "boundary_layer_height": round(float(r.boundary_layer_height), 1),
+                        "ventilation_index": round(float(r.ventilation_index), 1),
+                        "temperature_2m": round(float(r.temperature_2m), 2),
+                    }
+                    for r in city_df.itertuples()
+                ]
+                filter_sql = ""
+                filter_params = [cutoff_str]
+
+            # 2. 24-hour diurnal inversion profile
+            diurnal_sql = f"""
+                SELECT
+                    CAST(EXTRACT(hour FROM e.timestamp) AS INTEGER) AS hour,
+                    AVG(e.pm2_5) AS pm2_5,
+                    AVG(e.boundary_layer_height) AS boundary_layer_height,
+                    AVG(e.wind_speed_10m) AS wind_speed_10m
+                FROM hourly_env e
+                WHERE e.is_forecast_horizon = 0
+                  AND e.timestamp >= CAST(? AS TIMESTAMP)
+                  {filter_sql}
+                GROUP BY 1
+                ORDER BY 1
+            """
+            diurnal_df = con.execute(diurnal_sql, filter_params).df()
+            diurnal_out = [
+                {
+                    "hour": int(r.hour),
+                    "label": f"{int(r.hour):02d}:00",
+                    "pm2_5": round(float(r.pm2_5), 2),
+                    "boundary_layer_height": round(float(r.boundary_layer_height), 1),
+                    "wind_speed_10m": round(float(r.wind_speed_10m), 2),
+                }
+                for r in diurnal_df.itertuples()
+            ]
+
+            # 3. Zone breakdown across all 5 Delhi zone types
+            zone_sql = """
+                SELECT
+                    s.zone_type,
+                    COUNT(DISTINCT s.station_id) AS station_count,
+                    AVG(e.pm2_5) AS pm2_5,
+                    AVG(e.pm10) AS pm10,
+                    AVG(e.nitrogen_dioxide) AS nitrogen_dioxide,
+                    AVG(s.equity_weight) AS equity_weight
+                FROM hourly_env e
+                JOIN stations s ON e.station_id = s.station_id
+                WHERE e.is_forecast_horizon = 0
+                  AND e.timestamp >= CAST(? AS TIMESTAMP)
+                GROUP BY 1
+                ORDER BY pm2_5 DESC
+            """
+            zone_df = con.execute(zone_sql, [cutoff_str]).df()
+            zone_out = [
+                {
+                    "zone_type": str(r.zone_type),
+                    "station_count": int(r.station_count),
+                    "pm2_5": round(float(r.pm2_5), 2),
+                    "pm10": round(float(r.pm10), 2),
+                    "nitrogen_dioxide": round(float(r.nitrogen_dioxide), 2),
+                    "equity_weight": round(float(r.equity_weight), 3),
+                }
+                for r in zone_df.itertuples()
+            ]
+
+            # 4. Pearson correlations on raw hourly window
+            corr_sql = f"""
+                SELECT
+                    CORR(e.pm2_5, e.boundary_layer_height) AS blh,
+                    CORR(e.pm2_5, e.wind_speed_10m) AS wind,
+                    CORR(e.pm2_5, e.ventilation_index) AS vent,
+                    CORR(e.pm2_5, e.relative_humidity_2m) AS rh
+                FROM hourly_env e
+                WHERE e.is_forecast_horizon = 0
+                  AND e.timestamp >= CAST(? AS TIMESTAMP)
+                  {filter_sql}
+            """
+            corr_row = con.execute(corr_sql, filter_params).fetchone()
+            correlations = {
+                "boundary_layer_height": round(float(corr_row[0] or 0.0), 4),
+                "wind_speed_10m": round(float(corr_row[1] or 0.0), 4),
+                "ventilation_index": round(float(corr_row[2] or 0.0), 4),
+                "relative_humidity_2m": round(float(corr_row[3] or 0.0), 4),
+            }
+        finally:
+            con.close()
+
+        # 5. CPCB AQI distribution over the returned chronological series
+        cats = ("Good", "Satisfactory", "Moderate", "Poor", "Very Poor", "Severe")
+        counts = {c: 0 for c in cats}
+        for pt in series_out:
+            counts[cpcb_category(float(pt["cpcb_aqi_pm25"]))] += 1
+        total_pts = max(len(series_out), 1)
+        aqi_dist = [
+            {
+                "category": c,
+                "count": counts[c],
+                "pct": round(100.0 * counts[c] / total_pts, 2),
+            }
+            for c in cats
+        ]
+
+        return {
+            "station_id": station_id,
+            "station_name": station_name,
+            "days": int(days),
+            "granularity": granularity,
+            "series": series_out,
+            "diurnal_profile": diurnal_out,
+            "zone_breakdown": zone_out,
+            "aqi_distribution": aqi_dist,
+            "correlations": correlations,
+        }
+
     def optimize(
         self,
         max_budget_inr_crore: float,

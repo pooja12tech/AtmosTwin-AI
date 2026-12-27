@@ -289,6 +289,38 @@ def test_counterfactual_episodes_and_replay_endpoints(client: TestClient) -> Non
     assert data["summary"]["cumulative_co2e_avoided_tonnes"] > 0
 
 
+def test_history_trends_endpoint(client: TestClient) -> None:
+    # City-wide daily across 90d, 30d, 7d
+    for days in (90, 30, 7):
+        resp = client.get(f"/history/trends?days={days}&granularity=daily")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["station_id"] is None
+        assert data["granularity"] == "daily"
+        assert len(data["series"]) >= days - 2
+        assert len(data["diurnal_profile"]) == 24
+        assert len(data["zone_breakdown"]) == 5
+        assert len(data["aqi_distribution"]) == 6
+        pct_sum = sum(r["pct"] for r in data["aqi_distribution"])
+        assert abs(pct_sum - 100.0) <= 0.25
+        for key in ("boundary_layer_height", "wind_speed_10m", "ventilation_index", "relative_humidity_2m"):
+            assert -1.0 <= data["correlations"][key] <= 1.0
+
+    # Station-specific hourly over 7d
+    st_resp = client.get("/history/trends?station_id=DL_ANAND_VIHAR&days=7&granularity=hourly")
+    assert st_resp.status_code == 200
+    st_data = st_resp.json()
+    assert st_data["station_id"] == "DL_ANAND_VIHAR"
+    assert st_data["granularity"] == "hourly"
+    assert len(st_data["series"]) >= 160
+    assert len(st_data["diurnal_profile"]) == 24
+    assert "city_mean_pm25" in st_data["series"][0]
+
+    # Unknown station -> 404
+    bad = client.get("/history/trends?station_id=DL_DOES_NOT_EXIST")
+    assert bad.status_code == 404
+
+
 def test_refresh_data_endpoint(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     # Use existing processed tables as mock Open-Meteo payload so test is deterministic & fast
     import backend.app.services as svc_mod

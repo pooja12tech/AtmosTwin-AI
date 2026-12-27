@@ -161,6 +161,18 @@ class CounterfactualReplayResponse(BaseModel):
     frames: list[dict[str, Any]]
 
 
+class HistoryTrendsResponse(BaseModel):
+    station_id: str | None
+    station_name: str
+    days: int
+    granularity: str
+    series: list[dict[str, Any]]
+    diurnal_profile: list[dict[str, Any]]
+    zone_breakdown: list[dict[str, Any]]
+    aqi_distribution: list[dict[str, Any]]
+    correlations: dict[str, float]
+
+
 class ChatResponse(BaseModel):
     reply: str
     provider: str

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, BarChart3, Bot, Clock, Globe2, RefreshCw, Sliders, Wind } from "lucide-react";
+import { AlertTriangle, BarChart3, Bot, Clock, Globe2, RefreshCw, Sliders, TrendingUp, Wind } from "lucide-react";
 import { api } from "./api";
 import { BenchmarksView } from "./components/BenchmarksView";
 import { ChatDrawer } from "./components/ChatDrawer";
@@ -8,6 +8,7 @@ import { DelhiMap } from "./components/DelhiMap";
 import { ForecastXaiDrawer } from "./components/ForecastXaiDrawer";
 import { GrapAlertsModal } from "./components/GrapAlertsModal";
 import { PolicyLab, ZERO_POLICY } from "./components/PolicyLab";
+import { TrendsExplorer } from "./components/TrendsExplorer";
 import type {
   CityGeometryResponse,
   CounterfactualEpisode,
@@ -25,7 +26,7 @@ import type {
   VegetationResponse,
 } from "./types";
 
-type ActiveTab = "map" | "policy" | "replay" | "benchmarks";
+type ActiveTab = "map" | "policy" | "replay" | "trends" | "benchmarks";
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("map");
@@ -279,6 +280,14 @@ export function App() {
               <Clock className="h-3.5 w-3.5" /> Time-Travel
             </button>
             <button
+              onClick={() => setActiveTab("trends")}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                activeTab === "trends" ? "bg-emerald-500/20 text-emerald-300" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <TrendingUp className="h-3.5 w-3.5" /> Trends
+            </button>
+            <button
               onClick={() => setActiveTab("benchmarks")}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
                 activeTab === "benchmarks" ? "bg-emerald-500/20 text-emerald-300" : "text-slate-400 hover:text-slate-200"
@@ -401,6 +410,10 @@ export function App() {
             onToggleSyncToMap={() => setSyncReplayToMap((v) => !v)}
             onOpenMapView={() => setActiveTab("map")}
           />
+        )}
+
+        {activeTab === "trends" && (
+          <TrendsExplorer stations={stationsData?.stations || []} />
         )}
 
         {activeTab === "benchmarks" && (

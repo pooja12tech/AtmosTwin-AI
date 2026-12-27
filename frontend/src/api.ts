@@ -6,6 +6,7 @@ import type {
   ExplainResponse,
   ForecastResponse,
   GrapAlertsResponse,
+  HistoryTrendsResponse,
   OptimizeResponse,
   PolicyInput,
   PollutantKey,
@@ -39,6 +40,17 @@ export const api = {
   getGrapAlerts: () => requestJson<GrapAlertsResponse>("/alerts/grap"),
   getCounterfactualEpisodes: (hours = 72) =>
     requestJson<{ episodes: CounterfactualEpisode[] }>(`/counterfactual/episodes?hours=${hours}`),
+  getHistoryTrends: (params: {
+    station_id?: string | null;
+    days?: number;
+    granularity?: "daily" | "hourly";
+  }) => {
+    const qs = new URLSearchParams();
+    if (params.station_id) qs.set("station_id", params.station_id);
+    if (params.days) qs.set("days", String(params.days));
+    if (params.granularity) qs.set("granularity", params.granularity);
+    return requestJson<HistoryTrendsResponse>(`/history/trends?${qs.toString()}`);
+  },
   runCounterfactualReplay: (payload: {
     episode_start_ts: string;
     hours?: number;

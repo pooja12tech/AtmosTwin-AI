@@ -528,6 +528,61 @@ export interface CounterfactualReplayResponse {
   frames: CounterfactualReplayFrame[];
 }
 
+export interface HistoryTrendPoint {
+  timestamp: string;
+  pm2_5: number;
+  city_mean_pm25: number;
+  city_max_pm25?: number;
+  equity_weighted_pm25?: number;
+  pm10: number;
+  nitrogen_dioxide: number;
+  cpcb_aqi_pm25: number;
+  wind_speed_10m: number;
+  boundary_layer_height: number;
+  ventilation_index: number;
+  temperature_2m: number;
+}
+
+export interface DiurnalProfilePoint {
+  hour: number;
+  label: string;
+  pm2_5: number;
+  boundary_layer_height: number;
+  wind_speed_10m: number;
+}
+
+export interface ZoneBreakdownRow {
+  zone_type: string;
+  station_count: number;
+  pm2_5: number;
+  pm10: number;
+  nitrogen_dioxide: number;
+  equity_weight: number;
+}
+
+export interface AqiDistributionRow {
+  category: string;
+  count: number;
+  pct: number;
+}
+
+export interface HistoryTrendsResponse {
+  station_id: string | null;
+  station_name: string;
+  days: number;
+  granularity: "daily" | "hourly";
+  series: HistoryTrendPoint[];
+  diurnal_profile: DiurnalProfilePoint[];
+  zone_breakdown: ZoneBreakdownRow[];
+  aqi_distribution: AqiDistributionRow[];
+  correlations: {
+    boundary_layer_height: number;
+    wind_speed_10m: number;
+    ventilation_index: number;
+    relative_humidity_2m: number;
+  };
+}
+
 export interface ChatResponse {
   reply: string;
   provider: string;

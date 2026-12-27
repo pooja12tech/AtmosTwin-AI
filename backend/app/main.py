@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.schemas import (
@@ -19,6 +19,7 @@ from backend.app.schemas import (
     ForecastResponse,
     GrapAlertsResponse,
     HealthResponse,
+    HistoryTrendsResponse,
     OptimizeRequest,
     PolicyInput,
     RefreshDataRequest,
@@ -107,6 +108,23 @@ def counterfactual_replay(payload: CounterfactualReplayRequest, request: Request
         policy=pol,
         station_id=payload.station_id,
     )
+
+
+@app.get("/history/trends", response_model=HistoryTrendsResponse)
+def history_trends(
+    request: Request,
+    station_id: str | None = None,
+    days: int = Query(90, ge=1, le=365),
+    granularity: Literal["daily", "hourly"] = "daily",
+) -> dict:
+    try:
+        return _svc(request).get_history_trends(
+            station_id=station_id,
+            days=days,
+            granularity=granularity,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 PollutantParam = Literal["pm2_5", "pm10", "nitrogen_dioxide", "ozone", "sulphur_dioxide", "cpcb_aqi"]
