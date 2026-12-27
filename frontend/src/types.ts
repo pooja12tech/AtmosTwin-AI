@@ -328,6 +328,53 @@ export interface UhiResponse {
   grid_points: UhiGridPoint[];
 }
 
+export interface BoundaryFeatureProperties {
+  name: string;
+  admin_level: string;
+  role: "nct_boundary" | "district";
+}
+
+export interface RoadFeatureProperties {
+  osm_id: string;
+  name: string;
+  highway: "motorway" | "trunk" | "primary";
+  traffic_load: number;
+  nearest_station_id: string;
+}
+
+export interface BuildingFeatureProperties {
+  osm_id: string;
+  hub_id: string;
+  zone_type: string;
+  height_m: number;
+  levels: number | null;
+}
+
+export interface CityGeometryResponse {
+  boundary: {
+    type: "FeatureCollection";
+    metadata?: Record<string, unknown>;
+    features: Array<{ type: "Feature"; properties: BoundaryFeatureProperties; geometry: unknown }>;
+  };
+  roads: {
+    type: "FeatureCollection";
+    metadata?: Record<string, unknown>;
+    features: Array<{ type: "Feature"; properties: RoadFeatureProperties; geometry: unknown }>;
+  };
+  buildings_3d: {
+    type: "FeatureCollection";
+    metadata?: Record<string, unknown>;
+    features: Array<{ type: "Feature"; properties: BuildingFeatureProperties; geometry: unknown }>;
+  } | null;
+  stats: {
+    boundary_features: number;
+    road_segments: number;
+    mean_road_traffic_load: number | null;
+    buildings_count: number;
+    mean_building_height_m: number | null;
+  };
+}
+
 export interface ChatResponse {
   reply: string;
   provider: string;

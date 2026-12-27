@@ -89,6 +89,27 @@ def test_satellite_uhi_endpoint(client: TestClient) -> None:
     assert -1.0 <= data["ndvi_uhi_correlation"] < 0.0
 
 
+def test_city_geometry_endpoint(client: TestClient) -> None:
+    resp = client.get("/city/geometry")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["boundary"]["type"] == "FeatureCollection"
+    assert len(data["boundary"]["features"]) >= 1
+    assert data["roads"]["type"] == "FeatureCollection"
+    assert len(data["roads"]["features"]) >= 5
+    road_props = data["roads"]["features"][0]["properties"]
+    assert 0.2 <= road_props["traffic_load"] <= 1.0
+    assert data["buildings_3d"]["type"] == "FeatureCollection"
+    assert len(data["buildings_3d"]["features"]) >= 20
+    assert data["buildings_3d"]["features"][0]["properties"]["height_m"] > 0
+    assert data["stats"]["road_segments"] == len(data["roads"]["features"])
+    assert data["stats"]["buildings_count"] == len(data["buildings_3d"]["features"])
+
+    no_bldg = client.get("/city/geometry?include_buildings=false")
+    assert no_bldg.status_code == 200
+    assert no_bldg.json()["buildings_3d"] is None
+
+
 def test_forecast_endpoint_and_404(client: TestClient) -> None:
     resp = client.get("/forecast/DL_ANAND_VIHAR")
     assert resp.status_code == 200

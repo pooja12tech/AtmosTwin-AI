@@ -104,6 +104,13 @@ class UhiResponse(BaseModel):
     grid_points: list[dict[str, Any]]
 
 
+class CityGeometryResponse(BaseModel):
+    boundary: dict[str, Any]
+    roads: dict[str, Any]
+    buildings_3d: dict[str, Any] | None
+    stats: dict[str, Any]
+
+
 class ChatResponse(BaseModel):
     reply: str
     provider: str

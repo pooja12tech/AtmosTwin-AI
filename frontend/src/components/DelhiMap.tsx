@@ -3,8 +3,20 @@ import DeckGL from "@deck.gl/react";
 import { ArcLayer, ColumnLayer, GeoJsonLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
 import { HeatmapLayer } from "@deck.gl/aggregation-layers";
 import * as maplibregl from "maplibre-gl";
-import { Layers, Wind, ShieldAlert, Flame, Eye, Trees, Thermometer } from "lucide-react";
-import type { GreenZoneFeature, SimulateResponse, Station, UhiGridPoint, UhiResponse, VegetationResponse, WindEdge } from "../types";
+import { Layers, Wind, ShieldAlert, Flame, Eye, Trees, Thermometer, Route, Building2 } from "lucide-react";
+import type {
+  BoundaryFeatureProperties,
+  BuildingFeatureProperties,
+  CityGeometryResponse,
+  GreenZoneFeature,
+  RoadFeatureProperties,
+  SimulateResponse,
+  Station,
+  UhiGridPoint,
+  UhiResponse,
+  VegetationResponse,
+  WindEdge,
+} from "../types";
 
 interface DelhiMapProps {
   stations: Station[];
@@ -14,6 +26,7 @@ interface DelhiMapProps {
   simulationResult?: SimulateResponse | null;
   vegetation?: VegetationResponse | null;
   uhi?: UhiResponse | null;
+  cityGeometry?: CityGeometryResponse | null;
 }
 
 interface ViewState {
@@ -53,6 +66,27 @@ function ndviFillColor(ndvi: number, isKeyLung: boolean, treeBoost: number): [nu
   return [Math.min(255, r), Math.min(255, g), Math.min(255, b), alpha];
 }
 
+function trafficRoadColor(load: number, reductionPct: number): [number, number, number, number] {
+  const eff = Math.max(0.05, Math.min(1, load * (1 - 0.85 * (reductionPct / 100))));
+  // Emerald (#22c55e) -> Amber (#f59e0b) -> Red (#ef4444)
+  if (eff <= 0.5) {
+    const t = eff / 0.5;
+    return [
+      Math.round(34 + t * (245 - 34)),
+      Math.round(197 + t * (158 - 197)),
+      Math.round(94 + t * (11 - 94)),
+      195,
+    ];
+  }
+  const t = (eff - 0.5) / 0.5;
+  return [
+    Math.round(245 + t * (239 - 245)),
+    Math.round(158 + t * (68 - 158)),
+    Math.round(11 + t * (68 - 11)),
+    220,
+  ];
+}
+
 export function DelhiMap({
   stations,
   windEdges,
@@ -61,6 +95,7 @@ export function DelhiMap({
   simulationResult,
   vegetation,
   uhi,
+  cityGeometry,
 }: DelhiMapProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -70,6 +105,8 @@ export function DelhiMap({
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [showGreenCover, setShowGreenCover] = useState(true);
   const [showUhi, setShowUhi] = useState(false);
+  const [showRoads, setShowRoads] = useState(true);
+  const [showBuildings, setShowBuildings] = useState(false);
   const [showWindArcs, setShowWindArcs] = useState(true);
   const [showEquity, setShowEquity] = useState(true);
   const [showSimulatedOverlay, setShowSimulatedOverlay] = useState(true);
@@ -183,7 +220,37 @@ export function DelhiMap({
     return sim ? sim.simulated_pm25 : (s.latest_pm25 ?? 60);
   };
 
+  // Active simulated traffic reduction (%)
+  const activeTrafficReductionPct =
+    showSimulatedOverlay && simulationResult?.policy.traffic_reduction_pct
+      ? simulationResult.policy.traffic_reduction_pct
+      : 0;
+
   const layers = [
+    cityGeometry?.boundary &&
+      cityGeometry.boundary.features.length > 0 &&
+      new GeoJsonLayer<BoundaryFeatureProperties>({
+        id: "delhi-nct-boundary",
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        data: cityGeometry.boundary as any,
+        filled: true,
+        stroked: true,
+        pickable: false,
+        lineWidthMinPixels: 1.5,
+        getFillColor: (f) => {
+          const props = f.properties as BoundaryFeatureProperties | undefined;
+          return props?.role === "nct_boundary" ? [15, 23, 42, 130] : [0, 0, 0, 0];
+        },
+        getLineColor: (f) => {
+          const props = f.properties as BoundaryFeatureProperties | undefined;
+          return props?.role === "nct_boundary" ? [56, 189, 248, 175] : [100, 116, 139, 95];
+        },
+        getLineWidth: (f) => {
+          const props = f.properties as BoundaryFeatureProperties | undefined;
+          return props?.role === "nct_boundary" ? 180 : 65;
+        },
+      }),
+
     showGreenCover &&
       vegetation?.geojson &&
       new GeoJsonLayer<GreenZoneFeature["properties"]>({
@@ -232,6 +299,60 @@ export function DelhiMap({
         updateTriggers: {
           getWeight: [activeUhiCooling],
         },
+      }),
+
+    showRoads &&
+      cityGeometry?.roads &&
+      cityGeometry.roads.features.length > 0 &&
+      new GeoJsonLayer<RoadFeatureProperties>({
+        id: "delhi-arterial-roads",
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        data: cityGeometry.roads as any,
+        filled: false,
+        stroked: true,
+        pickable: false,
+        lineWidthUnits: "pixels",
+        lineWidthMinPixels: 1,
+        lineWidthMaxPixels: 4.5,
+        getLineColor: (f) => {
+          const props = f.properties as RoadFeatureProperties | undefined;
+          return trafficRoadColor(props?.traffic_load ?? 0.6, activeTrafficReductionPct);
+        },
+        getLineWidth: (f) => {
+          const props = f.properties as RoadFeatureProperties | undefined;
+          const base = props?.highway === "motorway" ? 3.2 : props?.highway === "trunk" ? 2.4 : 1.5;
+          return Math.max(0.9, base * (1 - 0.35 * (activeTrafficReductionPct / 100)));
+        },
+        updateTriggers: {
+          getLineColor: [activeTrafficReductionPct],
+          getLineWidth: [activeTrafficReductionPct],
+        },
+      }),
+
+    showBuildings &&
+      cityGeometry?.buildings_3d &&
+      cityGeometry.buildings_3d.features.length > 0 &&
+      new GeoJsonLayer<BuildingFeatureProperties>({
+        id: "delhi-buildings-3d",
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        data: cityGeometry.buildings_3d as any,
+        filled: true,
+        stroked: true,
+        extruded: true,
+        wireframe: false,
+        pickable: false,
+        elevationScale: 2.2,
+        getElevation: (f) => {
+          const props = f.properties as BuildingFeatureProperties | undefined;
+          return props?.height_m ?? 12;
+        },
+        getFillColor: (f) => {
+          const props = f.properties as BuildingFeatureProperties | undefined;
+          const h = Math.min(1, (props?.height_m ?? 12) / 45);
+          return [Math.round(71 + h * 75), Math.round(85 + h * 90), Math.round(115 + h * 95), 205];
+        },
+        getLineColor: [148, 163, 184, 90],
+        lineWidthMinPixels: 0.5,
       }),
 
     showHeatmap &&
@@ -427,6 +548,29 @@ export function DelhiMap({
           )}
         </button>
         <button
+          onClick={() => setShowRoads((v) => !v)}
+          className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+            showRoads ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-900/80 text-slate-400 border border-slate-800"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <Route className="h-3.5 w-3.5" /> Road Traffic
+          </span>
+          {activeTrafficReductionPct > 0 && showRoads && (
+            <span className="rounded bg-emerald-400/25 px-1 text-[10px] font-mono text-emerald-200">
+              -{activeTrafficReductionPct.toFixed(0)}%
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => setShowBuildings((v) => !v)}
+          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+            showBuildings ? "bg-slate-500/25 text-slate-100 border border-slate-400/50" : "bg-slate-900/80 text-slate-400 border border-slate-800"
+          }`}
+        >
+          <Building2 className="h-3.5 w-3.5" /> 3D Buildings
+        </button>
+        <button
           onClick={() => setShowWindArcs((v) => !v)}
           className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
             showWindArcs ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "bg-slate-900/80 text-slate-400 border border-slate-800"
@@ -475,6 +619,11 @@ export function DelhiMap({
           {showUhi && (
             <span className="ml-1 border-l border-slate-700 pl-2 text-rose-300">
               ■ UHI Amber→Crimson
+            </span>
+          )}
+          {showRoads && (
+            <span className="ml-1 border-l border-slate-700 pl-2 text-amber-300">
+              ━ Arterials
             </span>
           )}
         </div>

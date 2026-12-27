@@ -46,6 +46,11 @@ from ml.pipelines.build_spatial_graph import (
     haversine_matrix,
 )
 from ml.pipelines.build_vegetation_layer import GEOJSON_OUT_PATH as VEGETATION_GEOJSON_PATH, preserve_vegetation_columns
+from ml.pipelines.build_city_geometry import (
+    BOUNDARY_OUT_PATH,
+    BUILDINGS_OUT_PATH,
+    ROADS_OUT_PATH,
+)
 from ml.pipelines.build_uhi_layer import UHI_GRID_OUT_PATH, preserve_uhi_columns
 from ml.pipelines.delhi_stations import get_stations_records
 from ml.pipelines.fetch_delhi_data import (
@@ -266,6 +271,9 @@ class AtmosTwinService:
                 if UHI_GRID_OUT_PATH.exists()
                 else None
             )
+            self.boundary_geojson: dict[str, Any] = self._load_geojson_or_empty(BOUNDARY_OUT_PATH)
+            self.roads_geojson: dict[str, Any] = self._load_geojson_or_empty(ROADS_OUT_PATH)
+            self.buildings_geojson: dict[str, Any] = self._load_geojson_or_empty(BUILDINGS_OUT_PATH)
 
             # Load Phase 3 simulation context & invalidate forecast/explain caches
             self.sim_ctx: SimulationContext = load_simulation_context()
@@ -426,6 +434,47 @@ class AtmosTwinService:
             "city_mean_green_cover_pct": mean_green,
             "station_summary": station_summary,
             "geojson": self.vegetation_geojson,
+        }
+
+    @staticmethod
+    def _load_geojson_or_empty(path: Path) -> dict[str, Any]:
+        if path.exists():
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+        return {"type": "FeatureCollection", "metadata": {"source": "missing"}, "features": []}
+
+    def get_city_geometry(self, include_buildings: bool = True) -> dict[str, Any]:
+        """Return Module 1 offline Delhi boundary, arterial road traffic, and 3D buildings."""
+        if not self.boundary_geojson.get("features") and BOUNDARY_OUT_PATH.exists():
+            self.boundary_geojson = self._load_geojson_or_empty(BOUNDARY_OUT_PATH)
+        if not self.roads_geojson.get("features") and ROADS_OUT_PATH.exists():
+            self.roads_geojson = self._load_geojson_or_empty(ROADS_OUT_PATH)
+        if include_buildings and not self.buildings_geojson.get("features") and BUILDINGS_OUT_PATH.exists():
+            self.buildings_geojson = self._load_geojson_or_empty(BUILDINGS_OUT_PATH)
+
+        b_feats = self.boundary_geojson.get("features") or []
+        r_feats = self.roads_geojson.get("features") or []
+        bl_feats = self.buildings_geojson.get("features") or []
+
+        heights = [float(f["properties"].get("height_m", 0.0)) for f in bl_feats if f.get("properties")]
+        loads = [float(f["properties"].get("traffic_load", 0.0)) for f in r_feats if f.get("properties")]
+
+        return {
+            "boundary": self.boundary_geojson,
+            "roads": self.roads_geojson,
+            "buildings_3d": self.buildings_geojson if include_buildings else None,
+            "stats": {
+                "boundary_features": len(b_feats),
+                "boundary_source": (self.boundary_geojson.get("metadata") or {}).get("source", "unknown"),
+                "road_segments": len(r_feats),
+                "mean_road_traffic_load": round(float(np.mean(loads)), 3) if loads else None,
+                "roads_source": (self.roads_geojson.get("metadata") or {}).get("source", "unknown"),
+                "buildings_count": len(bl_feats),
+                "mean_building_height_m": round(float(np.mean(heights)), 1) if heights else None,
+                "buildings_source": (self.buildings_geojson.get("metadata") or {}).get("source", "unknown"),
+            },
         }
 
     def get_uhi(self) -> dict[str, Any]:

@@ -7,6 +7,7 @@ import { DelhiMap } from "./components/DelhiMap";
 import { ForecastXaiDrawer } from "./components/ForecastXaiDrawer";
 import { PolicyLab, ZERO_POLICY } from "./components/PolicyLab";
 import type {
+  CityGeometryResponse,
   ExplainResponse,
   ForecastResponse,
   OptimizeResponse,
@@ -26,6 +27,7 @@ export function App() {
   const [stationsData, setStationsData] = useState<StationsResponse | null>(null);
   const [vegetationData, setVegetationData] = useState<VegetationResponse | null>(null);
   const [uhiData, setUhiData] = useState<UhiResponse | null>(null);
+  const [cityGeometry, setCityGeometry] = useState<CityGeometryResponse | null>(null);
   const [selectedStationId, setSelectedStationId] = useState<string>("DL_ANAND_VIHAR");
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [explain, setExplain] = useState<ExplainResponse | null>(null);
@@ -49,14 +51,16 @@ export function App() {
 
   const loadStations = useCallback(async () => {
     try {
-      const [data, veg, uhi] = await Promise.all([
+      const [data, veg, uhi, geom] = await Promise.all([
         api.getStations(),
         api.getVegetation().catch(() => null),
         api.getUhi().catch(() => null),
+        api.getCityGeometry(true).catch(() => null),
       ]);
       setStationsData(data);
       if (veg) setVegetationData(veg);
       if (uhi) setUhiData(uhi);
+      if (geom) setCityGeometry(geom);
       setErrorMsg(null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -246,6 +250,7 @@ export function App() {
                 simulationResult={hasActivePolicy ? simulation : null}
                 vegetation={vegetationData}
                 uhi={uhiData}
+                cityGeometry={cityGeometry}
               />
             </div>
             <div className="h-[46vh] lg:col-span-5 lg:h-full">

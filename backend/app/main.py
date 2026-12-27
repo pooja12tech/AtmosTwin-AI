@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app.schemas import (
     ChatRequest,
     ChatResponse,
+    CityGeometryResponse,
     ExplainResponse,
     ForecastResponse,
     HealthResponse,
@@ -75,6 +76,11 @@ def satellite_uhi(request: Request) -> dict:
         return _svc(request).get_uhi()
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/city/geometry", response_model=CityGeometryResponse)
+def city_geometry(request: Request, include_buildings: bool = True) -> dict:
+    return _svc(request).get_city_geometry(include_buildings=include_buildings)
 
 
 @app.get("/forecast/{station_id}", response_model=ForecastResponse)

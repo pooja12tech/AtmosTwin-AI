@@ -1,5 +1,6 @@
 import type {
   ChatResponse,
+  CityGeometryResponse,
   ExplainResponse,
   ForecastResponse,
   OptimizeResponse,
@@ -29,6 +30,8 @@ export const api = {
   getStations: () => requestJson<StationsResponse>("/stations"),
   getVegetation: () => requestJson<VegetationResponse>("/satellite/vegetation"),
   getUhi: () => requestJson<UhiResponse>("/satellite/uhi"),
+  getCityGeometry: (includeBuildings = true) =>
+    requestJson<CityGeometryResponse>(`/city/geometry?include_buildings=${includeBuildings}`),
   getForecast: (stationId: string) => requestJson<ForecastResponse>(`/forecast/${encodeURIComponent(stationId)}`),
   getExplain: (stationId: string) => requestJson<ExplainResponse>(`/explain/${encodeURIComponent(stationId)}`),
   simulate: (policy: PolicyInput) =>
