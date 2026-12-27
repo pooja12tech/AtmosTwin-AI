@@ -18,6 +18,7 @@ from backend.app.schemas import (
     RefreshDataRequest,
     RefreshDataResponse,
     StationsResponse,
+    VegetationResponse,
 )
 from backend.app.services import AtmosTwinService
 from ml.optimization.what_if_simulator import PolicyPortfolio
@@ -57,6 +58,14 @@ def health(request: Request) -> dict:
 @app.get("/stations", response_model=StationsResponse)
 def stations(request: Request) -> dict:
     return _svc(request).get_stations()
+
+
+@app.get("/satellite/vegetation", response_model=VegetationResponse)
+def satellite_vegetation(request: Request) -> dict:
+    try:
+        return _svc(request).get_vegetation()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.get("/forecast/{station_id}", response_model=ForecastResponse)

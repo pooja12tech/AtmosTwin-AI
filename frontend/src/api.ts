@@ -6,6 +6,7 @@ import type {
   PolicyInput,
   SimulateResponse,
   StationsResponse,
+  VegetationResponse,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
@@ -25,6 +26,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   getHealth: () => requestJson<{ status: string; llm_provider: string; latest_observed_ts: string }>("/health"),
   getStations: () => requestJson<StationsResponse>("/stations"),
+  getVegetation: () => requestJson<VegetationResponse>("/satellite/vegetation"),
   getForecast: (stationId: string) => requestJson<ForecastResponse>(`/forecast/${encodeURIComponent(stationId)}`),
   getExplain: (stationId: string) => requestJson<ExplainResponse>(`/explain/${encodeURIComponent(stationId)}`),
   simulate: (policy: PolicyInput) =>

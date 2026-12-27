@@ -10,6 +10,8 @@ export interface Station {
   schools_within_2_5km: number;
   hospitals_within_2_5km: number;
   equity_weight: number;
+  green_cover_pct?: number | null;
+  ndvi_score?: number | null;
   latest_pm25: number | null;
   latest_pm10: number | null;
   latest_no2: number | null;
@@ -37,6 +39,8 @@ export interface CitySummary {
   baseline_co2e_tonnes_day: number;
   baseline_annualized_mt_co2e: number;
   equity_weighted_pm25: number;
+  mean_ndvi?: number | null;
+  mean_green_cover_pct?: number | null;
 }
 
 export interface StationsResponse {
@@ -161,6 +165,8 @@ export interface StationImpact {
   baseline_aqi: number;
   simulated_aqi: number;
   net_co2e_delta_t_day: number;
+  ndvi_delta?: number;
+  green_cover_gain_pct?: number;
 }
 
 export interface SimulateResponse {
@@ -179,6 +185,12 @@ export interface SimulateResponse {
   baseline_equity_weighted_pm25: number;
   simulated_equity_weighted_pm25: number;
   equity_weighted_pm25_delta: number;
+  baseline_ndvi_mean?: number | null;
+  simulated_ndvi_mean?: number | null;
+  ndvi_delta?: number;
+  baseline_green_cover_pct?: number | null;
+  simulated_green_cover_pct?: number | null;
+  green_cover_gain_pct?: number;
   annual_cost_inr_crore: number;
   mobility_loss_pct: number;
   station_impacts: StationImpact[];
@@ -207,6 +219,53 @@ export interface OptimizeResponse {
   pareto_count: number;
   pareto_front: ParetoPoint[];
   bundles: Record<string, SimulateResponse>;
+}
+
+export interface GreenZoneProperties {
+  osm_id: string;
+  name: string;
+  category: string;
+  area_ha: number;
+  ndvi_score: number;
+  is_key_lung: boolean;
+  centroid: [number, number];
+}
+
+export interface GreenZoneFeature {
+  type: "Feature";
+  properties: GreenZoneProperties;
+  geometry: {
+    type: "Polygon" | "MultiPolygon";
+    coordinates: unknown;
+  };
+}
+
+export interface GreenZonesGeoJSON {
+  type: "FeatureCollection";
+  metadata?: {
+    source?: string;
+    feature_count?: number;
+    total_green_area_ha?: number;
+    key_lungs_count?: number;
+    city_mean_green_cover_pct?: number;
+    city_mean_ndvi?: number;
+  };
+  features: GreenZoneFeature[];
+}
+
+export interface StationVegetationSummary {
+  station_id: string;
+  name: string;
+  zone_type: string;
+  green_cover_pct: number | null;
+  ndvi_score: number | null;
+}
+
+export interface VegetationResponse {
+  city_mean_ndvi: number | null;
+  city_mean_green_cover_pct: number | null;
+  station_summary: StationVegetationSummary[];
+  geojson: GreenZonesGeoJSON;
 }
 
 export interface ChatResponse {

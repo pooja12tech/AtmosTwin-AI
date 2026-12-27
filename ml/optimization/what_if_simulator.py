@@ -31,6 +31,10 @@ from ml.pipelines.fetch_delhi_data import compute_indian_aqi_pm25
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 
+DELHI_TOTAL_AREA_M2 = 1_484_000_000.0  # Delhi NCT official area: 1,484 km^2
+CANOPY_AREA_M2_PER_TREE = 30.0         # Mature urban shade tree crown (~6.2m diameter)
+TREE_CANOPY_NDVI_CONTRAST = 0.55       # Mature canopy (~0.68) minus impervious background (~0.13)
+
 POLICY_BOUNDS: dict[str, tuple[float, float]] = {
     "traffic_reduction_pct": (0.0, 50.0),
     "ev_adoption_pct": (0.0, 80.0),
@@ -227,6 +231,11 @@ def evaluate_policy_batch(X: np.ndarray, ctx: SimulationContext) -> dict[str, np
     tree_cut = np.minimum(0.055, 0.045 * tr[:, None] * (0.60 + 0.40 * ctx.raw_equity[None, :]))
     pm25_sim = ctx.baseline_pm25[None, :] * (1.0 - eff_rel_cut) * (1.0 - tree_cut)
 
+    # Urban canopy & NDVI gain (strictly physical area fraction over Delhi NCT)
+    green_cover_gain_frac = (trees_k * 1000.0 * CANOPY_AREA_M2_PER_TREE) / DELHI_TOTAL_AREA_M2
+    green_cover_gain_pct = green_cover_gain_frac * 100.0
+    ndvi_delta = green_cover_gain_frac * TREE_CANOPY_NDVI_CONTRAST
+
     equity_pm25 = pm25_sim @ ctx.equity_weights
     pop_pm25 = pm25_sim @ ctx.pop_weights
     mean_pm25 = pm25_sim.mean(axis=1)
@@ -249,6 +258,8 @@ def evaluate_policy_batch(X: np.ndarray, ctx: SimulationContext) -> dict[str, np
         "mean_pm25": mean_pm25,
         "cost_inr_crore": cost_inr,
         "mobility_loss_pct": mobility_loss,
+        "green_cover_gain_pct": green_cover_gain_pct,
+        "ndvi_delta": ndvi_delta,
         "pm25_sim_matrix": pm25_sim,
     }
 
@@ -280,6 +291,28 @@ def simulate_what_if(
     sim_mean_pm25 = float(batch_res["mean_pm25"][0])
     cost_inr = float(batch_res["cost_inr_crore"][0])
     mob_loss = float(batch_res["mobility_loss_pct"][0])
+    green_gain_pct = float(batch_res["green_cover_gain_pct"][0])
+    ndvi_delta_mean = float(batch_res["ndvi_delta"][0])
+
+    has_veg = {"green_cover_pct", "ndvi_score"}.issubset(ctx.stations_df.columns)
+    base_green_arr = (
+        ctx.stations_df["green_cover_pct"].fillna(0.0).to_numpy(dtype=float)
+        if has_veg
+        else np.zeros(len(ctx.stations_df), dtype=float)
+    )
+    base_ndvi_arr = (
+        ctx.stations_df["ndvi_score"].fillna(0.0).to_numpy(dtype=float)
+        if has_veg
+        else np.zeros(len(ctx.stations_df), dtype=float)
+    )
+    # Prioritize afforestation slightly in higher-equity/vulnerable zones (mean weight = 1.0)
+    eq_priority = ctx.raw_equity / max(float(ctx.raw_equity.mean()), 1e-6)
+    st_green_gain = green_gain_pct * eq_priority
+    st_ndvi_delta = ndvi_delta_mean * eq_priority
+    base_green_mean = float(base_green_arr.mean())
+    base_ndvi_mean = float(base_ndvi_arr.mean())
+    sim_green_mean = float(np.clip(base_green_arr + st_green_gain, 0.0, 100.0).mean()) if has_veg else green_gain_pct
+    sim_ndvi_mean = float(np.clip(base_ndvi_arr + st_ndvi_delta, 0.08, 0.78).mean()) if has_veg else ndvi_delta_mean
 
     base_aqi = compute_indian_aqi_pm25(pd.Series(ctx.baseline_pm25)).to_numpy()
     sim_aqi = compute_indian_aqi_pm25(pd.Series(pm25_sim)).to_numpy()
@@ -306,6 +339,8 @@ def simulate_what_if(
                 "baseline_aqi": round(float(base_aqi[idx]), 1),
                 "simulated_aqi": round(float(sim_aqi[idx]), 1),
                 "net_co2e_delta_t_day": round(co2_d, 2),
+                "ndvi_delta": round(float(st_ndvi_delta[idx]), 4),
+                "green_cover_gain_pct": round(float(st_green_gain[idx]), 3),
             }
         )
 
@@ -324,6 +359,12 @@ def simulate_what_if(
         "baseline_equity_weighted_pm25": round(ctx.baseline_equity_pm25, 2),
         "simulated_equity_weighted_pm25": round(sim_eq_pm25, 2),
         "equity_weighted_pm25_delta": round(sim_eq_pm25 - ctx.baseline_equity_pm25, 2),
+        "baseline_ndvi_mean": round(base_ndvi_mean, 4) if has_veg else None,
+        "simulated_ndvi_mean": round(sim_ndvi_mean, 4) if has_veg else None,
+        "ndvi_delta": round(ndvi_delta_mean, 4),
+        "baseline_green_cover_pct": round(base_green_mean, 2) if has_veg else None,
+        "simulated_green_cover_pct": round(sim_green_mean, 2) if has_veg else None,
+        "green_cover_gain_pct": round(green_gain_pct, 3),
         "annual_cost_inr_crore": round(cost_inr, 2),
         "mobility_loss_pct": round(mob_loss, 2),
         "station_impacts": station_impacts,

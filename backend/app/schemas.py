@@ -88,6 +88,13 @@ class RefreshDataResponse(BaseModel):
     historical_mean_pm25: float
 
 
+class VegetationResponse(BaseModel):
+    city_mean_ndvi: float | None
+    city_mean_green_cover_pct: float | None
+    station_summary: list[dict[str, Any]]
+    geojson: dict[str, Any]
+
+
 class ChatResponse(BaseModel):
     reply: str
     provider: str

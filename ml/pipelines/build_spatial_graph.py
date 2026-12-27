@@ -201,6 +201,8 @@ def main() -> None:
     print("[2/4] Fetching Delhi schools & hospitals from OpenStreetMap for Equity Index...")
     pois_df = fetch_osm_sensitive_pois()
     enriched_stations = compute_equity_weights(stations_df, pois_df)
+    from ml.pipelines.build_vegetation_layer import preserve_vegetation_columns
+    enriched_stations = preserve_vegetation_columns(enriched_stations, stations_path)
 
     print("[3/4] Building Wind-Directed Spatial Graph edges...")
     static_edges = build_static_edges(enriched_stations, dist_km, bearing_deg)

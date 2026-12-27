@@ -48,6 +48,8 @@ def test_what_if_simulator_zero_and_max_sanity() -> None:
     assert zero_res["equity_weighted_pm25_delta"] == 0.0
     assert zero_res["annual_cost_inr_crore"] == 0.0
     assert zero_res["mobility_loss_pct"] == 0.0
+    assert zero_res["ndvi_delta"] == 0.0
+    assert zero_res["green_cover_gain_pct"] == 0.0
     assert len(zero_res["station_impacts"]) == 22
 
     # Maximum intervention -> realistic reduction bounded by regional background floor
@@ -65,12 +67,20 @@ def test_what_if_simulator_zero_and_max_sanity() -> None:
     # Regional NCR background keeps ambient PM2.5 physically > 40% of baseline
     assert max_res["simulated_pm25_mean"] > 0.40 * max_res["baseline_pm25_mean"]
     assert max_res["simulated_equity_weighted_pm25"] < max_res["baseline_equity_weighted_pm25"]
+    assert max_res["ndvi_delta"] > 0.0
+    assert max_res["green_cover_gain_pct"] > 0.0
+
+    # Pure tree-planting monotonicity: 250k vs 500k trees
+    trees_mid = simulate_what_if(PolicyPortfolio(urban_trees_thousands=250.0), ctx=ctx)
+    assert 0.0 < trees_mid["ndvi_delta"] < max_res["ndvi_delta"]
+    assert 0.0 < trees_mid["green_cover_gain_pct"] < max_res["green_cover_gain_pct"]
 
     # Batch evaluator matches single-policy simulate_what_if
     batch = evaluate_policy_batch(max_pol.to_vector()[None, :], ctx)
     assert np.isclose(batch["co2e_tonnes_day"][0], max_res["simulated_co2e"]["net_total_tonnes_day"], atol=0.1)
     assert np.isclose(batch["equity_pm25"][0], max_res["simulated_equity_weighted_pm25"], atol=0.05)
     assert np.isclose(batch["cost_inr_crore"][0], max_res["annual_cost_inr_crore"], atol=0.05)
+    assert np.isclose(batch["ndvi_delta"][0], max_res["ndvi_delta"], atol=1e-4)
 
 
 def test_nsga2_pareto_bundles_and_constraints() -> None:

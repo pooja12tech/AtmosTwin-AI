@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import DeckGL from "@deck.gl/react";
-import { ArcLayer, ColumnLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
+import { ArcLayer, ColumnLayer, GeoJsonLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
 import { HeatmapLayer } from "@deck.gl/aggregation-layers";
 import * as maplibregl from "maplibre-gl";
-import { Layers, Wind, ShieldAlert, Flame, Eye } from "lucide-react";
-import type { SimulateResponse, Station, WindEdge } from "../types";
+import { Layers, Wind, ShieldAlert, Flame, Eye, Trees } from "lucide-react";
+import type { GreenZoneFeature, SimulateResponse, Station, VegetationResponse, WindEdge } from "../types";
 
 interface DelhiMapProps {
   stations: Station[];
@@ -12,6 +12,7 @@ interface DelhiMapProps {
   selectedStationId: string;
   onSelectStation: (stationId: string) => void;
   simulationResult?: SimulateResponse | null;
+  vegetation?: VegetationResponse | null;
 }
 
 interface ViewState {
@@ -39,12 +40,25 @@ function aqiRgb(pm25: number): [number, number, number] {
   return [192, 38, 211]; // Severe
 }
 
+function ndviFillColor(ndvi: number, isKeyLung: boolean, treeBoost: number): [number, number, number, number] {
+  // Normalized canopy density in [0, 1] from Sentinel-2-equivalent NDVI [0.30, 0.78]
+  const t = Math.max(0, Math.min(1, (ndvi - 0.3) / 0.45));
+  // Smooth ramp: olive-lime (#4d9e48) -> vibrant emerald (#10b981) -> deep canopy (#059669 / brightened under treeBoost)
+  const r = Math.round(78 - t * 62 + treeBoost * 18);
+  const g = Math.round(158 + t * 52 + treeBoost * 42);
+  const b = Math.round(72 + t * 48 + treeBoost * 24);
+  const baseAlpha = isKeyLung ? 115 : 82;
+  const alpha = Math.round(Math.min(220, baseAlpha + t * 48 + treeBoost * 85));
+  return [Math.min(255, r), Math.min(255, g), Math.min(255, b), alpha];
+}
+
 export function DelhiMap({
   stations,
   windEdges,
   selectedStationId,
   onSelectStation,
   simulationResult,
+  vegetation,
 }: DelhiMapProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -52,11 +66,19 @@ export function DelhiMap({
 
   const [showColumns, setShowColumns] = useState(true);
   const [showHeatmap, setShowHeatmap] = useState(true);
+  const [showGreenCover, setShowGreenCover] = useState(true);
   const [showWindArcs, setShowWindArcs] = useState(true);
   const [showEquity, setShowEquity] = useState(true);
   const [showSimulatedOverlay, setShowSimulatedOverlay] = useState(true);
   const [windPulse, setWindPulse] = useState(0);
-  const [hoverInfo, setHoverInfo] = useState<{ x: number; y: number; station: Station; simPm?: number; delta?: number } | null>(null);
+  const [hoverInfo, setHoverInfo] = useState<{
+    x: number;
+    y: number;
+    station: Station;
+    simPm?: number;
+    delta?: number;
+    ndviDelta?: number;
+  } | null>(null);
 
   // Initialize MapLibre GL dark basemap behind Deck.gl
   useEffect(() => {
@@ -105,14 +127,24 @@ export function DelhiMap({
   }, [showWindArcs]);
 
   const simLookup = useMemo(() => {
-    const map = new Map<string, { simulated_pm25: number; pm25_delta: number }>();
+    const map = new Map<string, { simulated_pm25: number; pm25_delta: number; ndvi_delta?: number }>();
     if (simulationResult?.station_impacts) {
       for (const item of simulationResult.station_impacts) {
-        map.set(item.station_id, { simulated_pm25: item.simulated_pm25, pm25_delta: item.pm25_delta });
+        map.set(item.station_id, {
+          simulated_pm25: item.simulated_pm25,
+          pm25_delta: item.pm25_delta,
+          ndvi_delta: item.ndvi_delta,
+        });
       }
     }
     return map;
   }, [simulationResult]);
+
+  // Normalized canopy brightening factor [0..1] when urban_trees_thousands > 0 in active simulation
+  const treeBoost =
+    showSimulatedOverlay && simulationResult?.policy.urban_trees_thousands
+      ? Math.min(1, simulationResult.policy.urban_trees_thousands / 500)
+      : 0;
 
   const stationMap = useMemo(() => {
     const m = new Map<string, Station>();
@@ -141,6 +173,31 @@ export function DelhiMap({
   };
 
   const layers = [
+    showGreenCover &&
+      vegetation?.geojson &&
+      new GeoJsonLayer<GreenZoneFeature["properties"]>({
+        id: "delhi-green-cover-ndvi",
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        data: vegetation.geojson as any,
+        filled: true,
+        stroked: true,
+        pickable: false,
+        lineWidthMinPixels: 1,
+        getFillColor: (f) => {
+          const props = f.properties as GreenZoneFeature["properties"] | undefined;
+          return ndviFillColor(props?.ndvi_score ?? 0.45, Boolean(props?.is_key_lung), treeBoost);
+        },
+        getLineColor: (f) => {
+          const props = f.properties as GreenZoneFeature["properties"] | undefined;
+          const alpha = props?.is_key_lung ? Math.round(170 + treeBoost * 80) : Math.round(105 + treeBoost * 75);
+          return [52, 211, 153, Math.min(255, alpha)];
+        },
+        updateTriggers: {
+          getFillColor: [treeBoost],
+          getLineColor: [treeBoost],
+        },
+      }),
+
     showHeatmap &&
       new HeatmapLayer<Station>({
         id: "pm25-heatmap",
@@ -222,6 +279,7 @@ export function DelhiMap({
               station: info.object,
               simPm: sim?.simulated_pm25,
               delta: sim?.pm25_delta,
+              ndviDelta: showSimulatedOverlay ? sim?.ndvi_delta : undefined,
             });
           } else {
             setHoverInfo(null);
@@ -302,6 +360,21 @@ export function DelhiMap({
           <Flame className="h-3.5 w-3.5" /> Pollution Heatmap
         </button>
         <button
+          onClick={() => setShowGreenCover((v) => !v)}
+          className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+            showGreenCover ? "bg-green-500/20 text-green-300 border border-green-500/40" : "bg-slate-900/80 text-slate-400 border border-slate-800"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <Trees className="h-3.5 w-3.5" /> Green Cover (NDVI)
+          </span>
+          {treeBoost > 0 && showGreenCover && (
+            <span className="rounded bg-emerald-400/25 px-1 text-[10px] font-mono text-emerald-200">
+              +{(simulationResult?.policy.urban_trees_thousands ?? 0).toFixed(0)}k
+            </span>
+          )}
+        </button>
+        <button
           onClick={() => setShowWindArcs((v) => !v)}
           className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
             showWindArcs ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "bg-slate-900/80 text-slate-400 border border-slate-800"
@@ -342,6 +415,11 @@ export function DelhiMap({
           <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full bg-orange-500" />120</span>
           <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full bg-red-500" />250+</span>
           <span className="ml-2 border-l border-slate-700 pl-2 text-purple-300">● High Equity Ring</span>
+          {showGreenCover && (
+            <span className="ml-1 border-l border-slate-700 pl-2 text-emerald-300">
+              ■ NDVI Green Lungs
+            </span>
+          )}
         </div>
       </div>
 
@@ -377,6 +455,15 @@ export function DelhiMap({
             <span>Schools / Hosp:</span>
             <span className="text-right font-mono">
               {hoverInfo.station.schools_within_2_5km} / {hoverInfo.station.hospitals_within_2_5km}
+            </span>
+            <span>NDVI:</span>
+            <span className="text-right font-mono text-emerald-300">
+              {hoverInfo.station.ndvi_score != null ? hoverInfo.station.ndvi_score.toFixed(3) : "—"}
+              {hoverInfo.ndviDelta && hoverInfo.ndviDelta > 0 ? ` (+${hoverInfo.ndviDelta.toFixed(4)})` : ""}
+            </span>
+            <span>Green Cover:</span>
+            <span className="text-right font-mono text-green-300">
+              {hoverInfo.station.green_cover_pct != null ? `${hoverInfo.station.green_cover_pct.toFixed(1)}%` : "—"}
             </span>
           </div>
         </div>

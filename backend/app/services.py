@@ -45,6 +45,7 @@ from ml.pipelines.build_spatial_graph import (
     fetch_osm_sensitive_pois,
     haversine_matrix,
 )
+from ml.pipelines.build_vegetation_layer import GEOJSON_OUT_PATH as VEGETATION_GEOJSON_PATH, preserve_vegetation_columns
 from ml.pipelines.delhi_stations import get_stations_records
 from ml.pipelines.fetch_delhi_data import (
     clean_and_engineer,
@@ -249,11 +250,16 @@ class AtmosTwinService:
                     train_history=ckpt.get("train_history", []),
                 )
 
-            # Load benchmarks & SHAP summary
+            # Load benchmarks, SHAP summary & Module 7 vegetation GeoJSON
             bench_path = DOCS_DIR / "benchmarks.json"
             self.benchmarks = json.loads(bench_path.read_text(encoding="utf-8")) if bench_path.exists() else {}
             shap_path = PROCESSED_DIR / "shap_summary.json"
             self.shap_summary = json.loads(shap_path.read_text(encoding="utf-8")) if shap_path.exists() else {}
+            self.vegetation_geojson: dict[str, Any] | None = (
+                json.loads(VEGETATION_GEOJSON_PATH.read_text(encoding="utf-8"))
+                if VEGETATION_GEOJSON_PATH.exists()
+                else None
+            )
 
             # Load Phase 3 simulation context & invalidate forecast/explain caches
             self.sim_ctx: SimulationContext = load_simulation_context()
@@ -303,6 +309,16 @@ class AtmosTwinService:
                     "schools_within_2_5km": int(row.schools_within_2_5km),
                     "hospitals_within_2_5km": int(row.hospitals_within_2_5km),
                     "equity_weight": float(row.equity_weight),
+                    "green_cover_pct": (
+                        round(float(row.green_cover_pct), 2)
+                        if hasattr(row, "green_cover_pct") and pd.notna(row.green_cover_pct)
+                        else None
+                    ),
+                    "ndvi_score": (
+                        round(float(row.ndvi_score), 3)
+                        if hasattr(row, "ndvi_score") and pd.notna(row.ndvi_score)
+                        else None
+                    ),
                     "latest_pm25": round(float(obs["pm2_5"]), 2) if obs is not None else None,
                     "latest_pm10": round(float(obs["pm10"]), 2) if obs is not None else None,
                     "latest_no2": round(float(obs["nitrogen_dioxide"]), 2) if obs is not None else None,
@@ -329,6 +345,8 @@ class AtmosTwinService:
 
         base_co2e, _ = compute_sectoral_co2e(self.stations_df)
         pm25_vals = [s["latest_pm25"] for s in stations_out if s["latest_pm25"] is not None]
+        ndvi_vals = [s["ndvi_score"] for s in stations_out if s["ndvi_score"] is not None]
+        green_vals = [s["green_cover_pct"] for s in stations_out if s["green_cover_pct"] is not None]
         top_station = max(stations_out, key=lambda s: s["latest_pm25"] or 0.0)
 
         return {
@@ -340,9 +358,49 @@ class AtmosTwinService:
                 "baseline_co2e_tonnes_day": round(base_co2e.net_total_tonnes_day, 2),
                 "baseline_annualized_mt_co2e": round(base_co2e.annualized_mt_co2e, 2),
                 "equity_weighted_pm25": round(self.sim_ctx.baseline_equity_pm25, 2),
+                "mean_ndvi": round(float(np.mean(ndvi_vals)), 3) if ndvi_vals else None,
+                "mean_green_cover_pct": round(float(np.mean(green_vals)), 2) if green_vals else None,
             },
             "stations": stations_out,
             "wind_edges": edges_out,
+        }
+
+    def get_vegetation(self) -> dict[str, Any]:
+        """Return Module 7 Delhi green-space GeoJSON, station NDVI summary, and city-wide means."""
+        if self.vegetation_geojson is None and VEGETATION_GEOJSON_PATH.exists():
+            self.vegetation_geojson = json.loads(VEGETATION_GEOJSON_PATH.read_text(encoding="utf-8"))
+        if self.vegetation_geojson is None:
+            raise FileNotFoundError(
+                "Vegetation layer not found. Run `python -m ml.pipelines.build_vegetation_layer` first."
+            )
+
+        has_veg = {"green_cover_pct", "ndvi_score"}.issubset(self.stations_df.columns)
+        if has_veg:
+            station_summary = [
+                {
+                    "station_id": r.station_id,
+                    "name": r.name,
+                    "zone_type": r.zone_type,
+                    "green_cover_pct": round(float(r.green_cover_pct), 2) if pd.notna(r.green_cover_pct) else None,
+                    "ndvi_score": round(float(r.ndvi_score), 3) if pd.notna(r.ndvi_score) else None,
+                }
+                for r in self.stations_df.sort_values("ndvi_score", ascending=False).itertuples()
+            ]
+            ndvi_vals = [s["ndvi_score"] for s in station_summary if s["ndvi_score"] is not None]
+            green_vals = [s["green_cover_pct"] for s in station_summary if s["green_cover_pct"] is not None]
+            mean_ndvi = round(float(np.mean(ndvi_vals)), 3) if ndvi_vals else None
+            mean_green = round(float(np.mean(green_vals)), 2) if green_vals else None
+        else:
+            meta = self.vegetation_geojson.get("metadata") or {}
+            station_summary = meta.get("station_summary", [])
+            mean_ndvi = meta.get("city_mean_ndvi")
+            mean_green = meta.get("city_mean_green_cover_pct")
+
+        return {
+            "city_mean_ndvi": mean_ndvi,
+            "city_mean_green_cover_pct": mean_green,
+            "station_summary": station_summary,
+            "geojson": self.vegetation_geojson,
         }
 
     def _validate_station(self, station_id: str) -> dict[str, Any]:
@@ -589,6 +647,7 @@ class AtmosTwinService:
             )
             pois_df = fetch_osm_sensitive_pois()
             enriched_stations = compute_equity_weights(stations_df, pois_df)
+            enriched_stations = preserve_vegetation_columns(enriched_stations, PROCESSED_DIR / "delhi_stations.parquet")
             static_edges = build_static_edges(enriched_stations, dist_km, bearing_deg)
             latest_edges = compute_latest_wind_edges(static_edges, env_df)
 

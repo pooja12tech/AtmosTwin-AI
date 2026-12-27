@@ -13,6 +13,7 @@ import type {
   PolicyInput,
   SimulateResponse,
   StationsResponse,
+  VegetationResponse,
 } from "./types";
 
 type ActiveTab = "map" | "policy" | "benchmarks";
@@ -22,6 +23,7 @@ export function App() {
   const [chatOpen, setChatOpen] = useState(false);
 
   const [stationsData, setStationsData] = useState<StationsResponse | null>(null);
+  const [vegetationData, setVegetationData] = useState<VegetationResponse | null>(null);
   const [selectedStationId, setSelectedStationId] = useState<string>("DL_ANAND_VIHAR");
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [explain, setExplain] = useState<ExplainResponse | null>(null);
@@ -45,8 +47,12 @@ export function App() {
 
   const loadStations = useCallback(async () => {
     try {
-      const data = await api.getStations();
+      const [data, veg] = await Promise.all([
+        api.getStations(),
+        api.getVegetation().catch(() => null),
+      ]);
       setStationsData(data);
+      if (veg) setVegetationData(veg);
       setErrorMsg(null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -234,6 +240,7 @@ export function App() {
                 selectedStationId={selectedStationId}
                 onSelectStation={setSelectedStationId}
                 simulationResult={hasActivePolicy ? simulation : null}
+                vegetation={vegetationData}
               />
             </div>
             <div className="h-[46vh] lg:col-span-5 lg:h-full">
