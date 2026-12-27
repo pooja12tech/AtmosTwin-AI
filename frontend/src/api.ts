@@ -5,6 +5,7 @@ import type {
   ForecastResponse,
   OptimizeResponse,
   PolicyInput,
+  PollutantKey,
   SimulateResponse,
   StationsResponse,
   UhiResponse,
@@ -32,7 +33,10 @@ export const api = {
   getUhi: () => requestJson<UhiResponse>("/satellite/uhi"),
   getCityGeometry: (includeBuildings = true) =>
     requestJson<CityGeometryResponse>(`/city/geometry?include_buildings=${includeBuildings}`),
-  getForecast: (stationId: string) => requestJson<ForecastResponse>(`/forecast/${encodeURIComponent(stationId)}`),
+  getForecast: (stationId: string, pollutant: PollutantKey = "pm2_5") =>
+    requestJson<ForecastResponse>(
+      `/forecast/${encodeURIComponent(stationId)}?pollutant=${encodeURIComponent(pollutant)}`
+    ),
   getExplain: (stationId: string) => requestJson<ExplainResponse>(`/explain/${encodeURIComponent(stationId)}`),
   simulate: (policy: PolicyInput) =>
     requestJson<SimulateResponse>("/simulate", { method: "POST", body: JSON.stringify(policy) }),

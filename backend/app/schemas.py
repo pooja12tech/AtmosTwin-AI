@@ -64,6 +64,13 @@ class StationsResponse(BaseModel):
 class ForecastResponse(BaseModel):
     station: dict[str, Any]
     origin_ts: str
+    pollutant: str = "pm2_5"
+    pollutant_label: str = "PM2.5"
+    unit: str = "µg/m³"
+    current_value: float | None = None
+    cpcb_category: str | None = None
+    dominant_pollutant: str | None = None
+    sub_indices: dict[str, float] | None = None
     primary_model: str
     uncertainty_method: str
     key_horizons: list[dict[str, Any]]

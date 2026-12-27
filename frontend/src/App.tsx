@@ -12,6 +12,7 @@ import type {
   ForecastResponse,
   OptimizeResponse,
   PolicyInput,
+  PollutantKey,
   SimulateResponse,
   StationsResponse,
   UhiResponse,
@@ -29,6 +30,7 @@ export function App() {
   const [uhiData, setUhiData] = useState<UhiResponse | null>(null);
   const [cityGeometry, setCityGeometry] = useState<CityGeometryResponse | null>(null);
   const [selectedStationId, setSelectedStationId] = useState<string>("DL_ANAND_VIHAR");
+  const [selectedPollutant, setSelectedPollutant] = useState<PollutantKey>("pm2_5");
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [explain, setExplain] = useState<ExplainResponse | null>(null);
   const [stationLoading, setStationLoading] = useState(false);
@@ -67,10 +69,10 @@ export function App() {
     }
   }, []);
 
-  const loadStationDetails = useCallback(async (stationId: string) => {
+  const loadStationDetails = useCallback(async (stationId: string, pollutant: PollutantKey) => {
     setStationLoading(true);
     try {
-      const [fc, ex] = await Promise.all([api.getForecast(stationId), api.getExplain(stationId)]);
+      const [fc, ex] = await Promise.all([api.getForecast(stationId, pollutant), api.getExplain(stationId)]);
       setForecast(fc);
       setExplain(ex);
       setErrorMsg(null);
@@ -104,8 +106,8 @@ export function App() {
   }, [loadStations, runOptimize]);
 
   useEffect(() => {
-    void loadStationDetails(selectedStationId);
-  }, [selectedStationId, loadStationDetails]);
+    void loadStationDetails(selectedStationId, selectedPollutant);
+  }, [selectedStationId, selectedPollutant, loadStationDetails]);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -127,7 +129,7 @@ export function App() {
     try {
       await api.refreshData();
       await loadStations();
-      await loadStationDetails(selectedStationId);
+      await loadStationDetails(selectedStationId, selectedPollutant);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
@@ -258,6 +260,8 @@ export function App() {
                 stations={stationsData?.stations || []}
                 selectedStationId={selectedStationId}
                 onSelectStation={setSelectedStationId}
+                selectedPollutant={selectedPollutant}
+                onSelectPollutant={setSelectedPollutant}
                 forecast={forecast}
                 explain={explain}
                 loading={stationLoading}

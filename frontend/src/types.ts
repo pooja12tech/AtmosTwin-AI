@@ -55,16 +55,28 @@ export interface StationsResponse {
   wind_edges: WindEdge[];
 }
 
+export type PollutantKey =
+  | "pm2_5"
+  | "pm10"
+  | "nitrogen_dioxide"
+  | "ozone"
+  | "sulphur_dioxide"
+  | "cpcb_aqi";
+
 export interface HourlyForecastPoint {
   horizon_hour: number;
   timestamp: string;
   pm25_forecast: number;
+  forecast_value?: number;
   lgbm_pm25: number;
   stgnn_pm25: number;
   lower_90: number;
   upper_90: number;
   persistence_pm25: number;
+  persistence_value?: number;
   cpcb_aqi_forecast: number;
+  cpcb_category?: string;
+  dominant_pollutant?: string;
   wind_speed_10m: number;
   boundary_layer_height: number;
 }
@@ -83,17 +95,28 @@ export interface BenchmarkRow {
 export interface ForecastResponse {
   station: Station;
   origin_ts: string;
+  pollutant?: PollutantKey;
+  pollutant_label?: string;
+  unit?: string;
+  current_value?: number | null;
+  cpcb_category?: string | null;
+  dominant_pollutant?: string | null;
+  sub_indices?: Record<string, number> | null;
   primary_model: string;
   uncertainty_method: string;
   key_horizons: Array<{
     horizon: string;
     timestamp: string;
     persistence_pm25: number;
+    persistence_value?: number;
     lgbm_cqr: { pm25?: number; lower_90?: number; upper_90?: number };
     wind_stgnn: { pm25?: number; lower_90?: number; upper_90?: number };
     ensemble_pm25: number;
+    predicted_value?: number;
     lower_90: number;
     upper_90: number;
+    cpcb_category?: string;
+    dominant_pollutant?: string;
   }>;
   hourly_series: HourlyForecastPoint[];
   benchmark_reference: {

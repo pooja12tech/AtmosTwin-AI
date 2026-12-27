@@ -125,6 +125,40 @@ def test_forecast_endpoint_and_404(client: TestClient) -> None:
     assert bad.status_code == 404
 
 
+@pytest.mark.parametrize(
+    "pollutant,expected_unit",
+    [
+        ("pm10", "µg/m³"),
+        ("nitrogen_dioxide", "µg/m³"),
+        ("ozone", "µg/m³"),
+        ("sulphur_dioxide", "µg/m³"),
+        ("cpcb_aqi", "AQI"),
+    ],
+)
+def test_forecast_multi_pollutant_and_validation(
+    client: TestClient, pollutant: str, expected_unit: str
+) -> None:
+    resp = client.get(f"/forecast/DL_ANAND_VIHAR?pollutant={pollutant}")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["pollutant"] == pollutant
+    assert data["unit"] == expected_unit
+    assert data["cpcb_category"] in {"Good", "Satisfactory", "Moderate", "Poor", "Very Poor", "Severe"}
+    assert len(data["hourly_series"]) == 72
+    assert len(data["key_horizons"]) == 3
+    for pt in data["hourly_series"]:
+        assert 0.0 <= pt["lower_90"] <= pt["forecast_value"] <= pt["upper_90"]
+    if pollutant == "cpcb_aqi":
+        assert data["dominant_pollutant"] in {"pm2_5", "pm10", "nitrogen_dioxide", "ozone", "sulphur_dioxide"}
+        assert data["sub_indices"] is not None
+        assert data["hourly_series"][0]["forecast_value"] <= 500.0
+
+
+def test_forecast_invalid_pollutant_422(client: TestClient) -> None:
+    bad = client.get("/forecast/DL_ANAND_VIHAR?pollutant=benzene_invalid")
+    assert bad.status_code == 422
+
+
 def test_explain_endpoint(client: TestClient) -> None:
     resp = client.get("/explain/DL_PATPARGANJ")
     assert resp.status_code == 200

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -83,10 +84,13 @@ def city_geometry(request: Request, include_buildings: bool = True) -> dict:
     return _svc(request).get_city_geometry(include_buildings=include_buildings)
 
 
+PollutantParam = Literal["pm2_5", "pm10", "nitrogen_dioxide", "ozone", "sulphur_dioxide", "cpcb_aqi"]
+
+
 @app.get("/forecast/{station_id}", response_model=ForecastResponse)
-def forecast(station_id: str, request: Request) -> dict:
+def forecast(station_id: str, request: Request, pollutant: PollutantParam = "pm2_5") -> dict:
     try:
-        return _svc(request).get_forecast(station_id)
+        return _svc(request).get_forecast(station_id, pollutant=pollutant)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

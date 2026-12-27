@@ -34,6 +34,17 @@ from ml.models.dataset import (
 )
 from ml.models.explain import humanize_feature
 from ml.models.lgbm_quantile import predict_lgbm_quantile
+from ml.models.multi_pollutant import (
+    MULTI_POLLUTANT_BENCH_PATH,
+    MULTI_POLLUTANT_MODEL_PATH,
+    POLLUTANT_DISPLAY_LABELS,
+    TARGET_POLLUTANTS,
+    build_pollutant_horizon_frame,
+    compute_cpcb_composite_aqi,
+    compute_cpcb_subindex,
+    cpcb_category,
+    predict_pollutant_horizon,
+)
 from ml.models.stgnn import DECODER_HORIZONS, STGNNArtifacts, WindAwareSTGNN, predict_stgnn_for_origins
 from ml.optimization.carbon_inventory import compute_sectoral_co2e
 from ml.optimization.policy_optimizer import optimize_policy_portfolios
@@ -259,6 +270,15 @@ class AtmosTwinService:
             # Load benchmarks, SHAP summary & Module 7 vegetation GeoJSON
             bench_path = DOCS_DIR / "benchmarks.json"
             self.benchmarks = json.loads(bench_path.read_text(encoding="utf-8")) if bench_path.exists() else {}
+            self.multi_pollutant_suite = None
+            if MULTI_POLLUTANT_MODEL_PATH.exists():
+                with open(MULTI_POLLUTANT_MODEL_PATH, "rb") as f:
+                    self.multi_pollutant_suite = pickle.load(f)
+            self.multi_pollutant_benchmarks = (
+                json.loads(MULTI_POLLUTANT_BENCH_PATH.read_text(encoding="utf-8"))
+                if MULTI_POLLUTANT_BENCH_PATH.exists()
+                else {}
+            )
             shap_path = PROCESSED_DIR / "shap_summary.json"
             self.shap_summary = json.loads(shap_path.read_text(encoding="utf-8")) if shap_path.exists() else {}
             self.vegetation_geojson: dict[str, Any] | None = (
@@ -500,11 +520,7 @@ class AtmosTwinService:
             raise KeyError(f"Unknown station_id '{station_id}'. Valid IDs: {', '.join(self.station_ids[:5])}...")
         return {"station_id": station_id, **self.station_lookup[station_id]}
 
-    def get_forecast(self, station_id: str) -> dict[str, Any]:
-        station_info = self._validate_station(station_id)
-        if station_id in self._forecast_cache:
-            return self._forecast_cache[station_id]
-
+    def _forecast_pm25_core(self, station_id: str, station_info: dict[str, Any]) -> dict[str, Any]:
         s_idx = self.station_ids.index(station_id)
         origin_arr = np.array([self.origin_idx], dtype=int)
         current_pm25 = float(self.bundle.pm25_grid[self.origin_idx, s_idx])
@@ -527,7 +543,6 @@ class AtmosTwinService:
             st_preds = predict_stgnn_for_origins(self.stgnn_artifacts, self.bundle, origin_arr)[0]  # (6, N)
             for idx, h in enumerate(DECODER_HORIZONS):
                 val = float(st_preds[idx, s_idx])
-                # Map nearest calibrated Split Conformal half-width (24, 48, 72)
                 cal_h = 24 if h <= 24 else (48 if h <= 48 else 72)
                 lo, hi = self.stgnn_artifacts.conformal_by_horizon[cal_h].predict_intervals(np.array([val]))
                 stgnn_ticks[h] = {
@@ -536,7 +551,6 @@ class AtmosTwinService:
                     "upper_90": round(float(hi[0]), 2),
                 }
 
-        # Interpolate smooth 72-hour trajectory anchored at h=0 (current_pm25)
         anchor_h = np.array([0, 24, 48, 72], dtype=float)
         if lgbm_by_h:
             lg_pts = np.array([current_pm25, lgbm_by_h[24]["pm25"], lgbm_by_h[48]["pm25"], lgbm_by_h[72]["pm25"]])
@@ -566,7 +580,6 @@ class AtmosTwinService:
         st_lo_hourly = np.interp(hours, st_x, st_lo_pts)
         st_hi_hourly = np.interp(hours, st_x, st_hi_pts)
 
-        # Blend ensemble (60% LightGBM+CQR, 40% Wind-Aware ST-GNN+SplitConformal)
         pm25_hourly = 0.60 * lg_hourly + 0.40 * st_hourly
         lo_hourly = np.minimum(pm25_hourly, 0.60 * lg_lo_hourly + 0.40 * st_lo_hourly)
         hi_hourly = np.maximum(pm25_hourly, 0.60 * lg_hi_hourly + 0.40 * st_hi_hourly)
@@ -578,17 +591,24 @@ class AtmosTwinService:
         for i, h_int in enumerate(range(1, 73)):
             t_idx = self.origin_idx + h_int
             ts_str = str(self.bundle.all_timestamps[t_idx])
+            v = round(float(pm25_hourly[i]), 2)
+            lo_v = round(float(max(0.0, lo_hourly[i])), 2)
+            hi_v = round(float(max(v, hi_hourly[i])), 2)
+            sub_aqi = round(float(aqi_hourly[i]), 1)
             hourly_series.append(
                 {
                     "horizon_hour": h_int,
                     "timestamp": ts_str,
-                    "pm25_forecast": round(float(pm25_hourly[i]), 2),
+                    "pm25_forecast": v,
+                    "forecast_value": v,
                     "lgbm_pm25": round(float(lg_hourly[i]), 2),
                     "stgnn_pm25": round(float(st_hourly[i]), 2),
-                    "lower_90": round(float(lo_hourly[i]), 2),
-                    "upper_90": round(float(hi_hourly[i]), 2),
+                    "lower_90": lo_v,
+                    "upper_90": hi_v,
                     "persistence_pm25": round(current_pm25, 2),
-                    "cpcb_aqi_forecast": round(float(aqi_hourly[i]), 1),
+                    "persistence_value": round(current_pm25, 2),
+                    "cpcb_aqi_forecast": sub_aqi,
+                    "cpcb_category": cpcb_category(sub_aqi),
                     "wind_speed_10m": round(float(self.bundle.met_grid[t_idx, s_idx, wind_spd_idx]), 2),
                     "boundary_layer_height": round(float(self.bundle.met_grid[t_idx, s_idx, blh_idx]), 1),
                 }
@@ -602,20 +622,31 @@ class AtmosTwinService:
                     "horizon": f"+{h}h",
                     "timestamp": row_h["timestamp"],
                     "persistence_pm25": round(current_pm25, 2),
+                    "persistence_value": round(current_pm25, 2),
                     "lgbm_cqr": lgbm_by_h.get(h, {}),
                     "wind_stgnn": stgnn_ticks.get(h, {}),
                     "ensemble_pm25": row_h["pm25_forecast"],
+                    "predicted_value": row_h["pm25_forecast"],
                     "lower_90": row_h["lower_90"],
                     "upper_90": row_h["upper_90"],
+                    "cpcb_category": row_h["cpcb_category"],
                 }
             )
 
         bench_rows = [
             r for r in self.benchmarks.get("results", []) if r.get("horizon") == "Mean (24-72h)"
         ]
-        result = {
+        cur_sub = compute_cpcb_subindex("pm2_5", current_pm25)
+        return {
             "station": station_info,
             "origin_ts": str(self.latest_observed_ts),
+            "pollutant": "pm2_5",
+            "pollutant_label": POLLUTANT_DISPLAY_LABELS["pm2_5"],
+            "unit": "µg/m³",
+            "current_value": round(current_pm25, 2),
+            "cpcb_category": cpcb_category(cur_sub),
+            "dominant_pollutant": None,
+            "sub_indices": None,
             "primary_model": "LightGBM Quantile + CQR / Wind-Aware ST-GNN Ensemble",
             "uncertainty_method": "CQR + Split Conformal (90% Target Coverage)",
             "key_horizons": key_horizons,
@@ -626,7 +657,222 @@ class AtmosTwinService:
                 "splits": self.benchmarks.get("splits", {}),
             },
         }
-        self._forecast_cache[station_id] = result
+
+    def _forecast_auxiliary_pollutant(
+        self,
+        station_id: str,
+        station_info: dict[str, Any],
+        pollutant: str,
+    ) -> dict[str, Any]:
+        s_idx = self.station_ids.index(station_id)
+        p_idx = POLLUTANT_COLS.index(pollutant)
+        origin_arr = np.array([self.origin_idx], dtype=int)
+        current_val = float(self.bundle.pollutant_grid[self.origin_idx, s_idx, p_idx])
+
+        by_h: dict[int, dict[str, float]] = {}
+        if self.multi_pollutant_suite is not None and pollutant in self.multi_pollutant_suite:
+            for h in HORIZONS:
+                hm = self.multi_pollutant_suite[pollutant][h]
+                X_h, _ = build_pollutant_horizon_frame(self.bundle, origin_arr, h, pollutant)
+                preds = predict_pollutant_horizon(hm, X_h)
+                by_h[h] = {
+                    "pred": round(float(preds["y_pred"][s_idx]), 2),
+                    "lower_90": round(float(preds["lower_90"][s_idx]), 2),
+                    "upper_90": round(float(preds["upper_90"][s_idx]), 2),
+                }
+        else:
+            for h in HORIZONS:
+                by_h[h] = {
+                    "pred": round(current_val, 2),
+                    "lower_90": round(max(0.0, current_val * 0.8), 2),
+                    "upper_90": round(current_val * 1.2, 2),
+                }
+
+        anchor_h = np.array([0, 24, 48, 72], dtype=float)
+        pts = np.array([current_val, by_h[24]["pred"], by_h[48]["pred"], by_h[72]["pred"]])
+        lo_pts = np.array([current_val, by_h[24]["lower_90"], by_h[48]["lower_90"], by_h[72]["lower_90"]])
+        hi_pts = np.array([current_val, by_h[24]["upper_90"], by_h[48]["upper_90"], by_h[72]["upper_90"]])
+
+        hours = np.arange(1, 73, dtype=float)
+        y_hr = np.interp(hours, anchor_h, pts)
+        lo_hr = np.minimum(y_hr, np.interp(hours, anchor_h, lo_pts))
+        hi_hr = np.maximum(y_hr, np.interp(hours, anchor_h, hi_pts))
+
+        wind_spd_idx = MET_COLS.index("wind_speed_10m")
+        blh_idx = MET_COLS.index("boundary_layer_height")
+        hourly_series: list[dict[str, Any]] = []
+        for i, h_int in enumerate(range(1, 73)):
+            t_idx = self.origin_idx + h_int
+            v = round(float(max(0.0, y_hr[i])), 2)
+            lo_v = round(float(max(0.0, lo_hr[i])), 2)
+            hi_v = round(float(max(v, hi_hr[i])), 2)
+            sub_idx = compute_cpcb_subindex(pollutant, v)
+            hourly_series.append(
+                {
+                    "horizon_hour": h_int,
+                    "timestamp": str(self.bundle.all_timestamps[t_idx]),
+                    "pm25_forecast": v,
+                    "forecast_value": v,
+                    "lgbm_pm25": v,
+                    "stgnn_pm25": v,
+                    "lower_90": lo_v,
+                    "upper_90": hi_v,
+                    "persistence_pm25": round(current_val, 2),
+                    "persistence_value": round(current_val, 2),
+                    "cpcb_aqi_forecast": sub_idx,
+                    "cpcb_category": cpcb_category(sub_idx),
+                    "wind_speed_10m": round(float(self.bundle.met_grid[t_idx, s_idx, wind_spd_idx]), 2),
+                    "boundary_layer_height": round(float(self.bundle.met_grid[t_idx, s_idx, blh_idx]), 1),
+                }
+            )
+
+        key_horizons = []
+        for h in HORIZONS:
+            row_h = hourly_series[h - 1]
+            key_horizons.append(
+                {
+                    "horizon": f"+{h}h",
+                    "timestamp": row_h["timestamp"],
+                    "persistence_pm25": round(current_val, 2),
+                    "persistence_value": round(current_val, 2),
+                    "lgbm_cqr": {
+                        "pm25": by_h[h]["pred"],
+                        "lower_90": by_h[h]["lower_90"],
+                        "upper_90": by_h[h]["upper_90"],
+                    },
+                    "wind_stgnn": {},
+                    "ensemble_pm25": row_h["forecast_value"],
+                    "predicted_value": row_h["forecast_value"],
+                    "lower_90": row_h["lower_90"],
+                    "upper_90": row_h["upper_90"],
+                    "cpcb_category": row_h["cpcb_category"],
+                }
+            )
+
+        mp_rows = [
+            r for r in self.multi_pollutant_benchmarks.get("results", [])
+            if r.get("pollutant") == pollutant
+        ]
+        cur_sub = compute_cpcb_subindex(pollutant, current_val)
+        return {
+            "station": station_info,
+            "origin_ts": str(self.latest_observed_ts),
+            "pollutant": pollutant,
+            "pollutant_label": POLLUTANT_DISPLAY_LABELS.get(pollutant, pollutant),
+            "unit": "µg/m³",
+            "current_value": round(current_val, 2),
+            "cpcb_category": cpcb_category(cur_sub),
+            "dominant_pollutant": None,
+            "sub_indices": None,
+            "primary_model": f"LightGBM Quantile (q10/q50/q90) — {POLLUTANT_DISPLAY_LABELS.get(pollutant, pollutant)}",
+            "uncertainty_method": "Split Conformal Prediction (90% Target Coverage)",
+            "key_horizons": key_horizons,
+            "hourly_series": hourly_series,
+            "benchmark_reference": {
+                "mean_24_72h": mp_rows,
+                "all_horizons": self.multi_pollutant_benchmarks.get("results", []),
+                "splits": self.multi_pollutant_benchmarks.get("splits", {}),
+            },
+        }
+
+    def _forecast_composite_aqi(self, station_id: str, station_info: dict[str, Any]) -> dict[str, Any]:
+        # Gather 72h forecasts for all 5 CPCB criteria pollutants
+        all_pols = ("pm2_5", *TARGET_POLLUTANTS)
+        fc_map = {p: self.get_forecast(station_id, pollutant=p) for p in all_pols}
+
+        cur_conc = {p: float(fc_map[p]["current_value"] or 0.0) for p in all_pols}
+        cur_comp = compute_cpcb_composite_aqi(cur_conc)
+        cur_aqi = float(cur_comp["aqi"])
+
+        hourly_series: list[dict[str, Any]] = []
+        for i in range(72):
+            base_pt = fc_map["pm2_5"]["hourly_series"][i]
+            conc_mid = {p: float(fc_map[p]["hourly_series"][i]["forecast_value"]) for p in all_pols}
+            conc_lo = {p: float(fc_map[p]["hourly_series"][i]["lower_90"]) for p in all_pols}
+            conc_hi = {p: float(fc_map[p]["hourly_series"][i]["upper_90"]) for p in all_pols}
+
+            mid_comp = compute_cpcb_composite_aqi(conc_mid)
+            lo_comp = compute_cpcb_composite_aqi(conc_lo)
+            hi_comp = compute_cpcb_composite_aqi(conc_hi)
+
+            val = float(mid_comp["aqi"])
+            lo_v = float(min(val, max(0.0, lo_comp["aqi"])))
+            hi_v = float(max(val, min(500.0, hi_comp["aqi"])))
+            hourly_series.append(
+                {
+                    "horizon_hour": base_pt["horizon_hour"],
+                    "timestamp": base_pt["timestamp"],
+                    "pm25_forecast": round(val, 1),
+                    "forecast_value": round(val, 1),
+                    "lgbm_pm25": round(val, 1),
+                    "stgnn_pm25": round(val, 1),
+                    "lower_90": round(lo_v, 1),
+                    "upper_90": round(hi_v, 1),
+                    "persistence_pm25": round(cur_aqi, 1),
+                    "persistence_value": round(cur_aqi, 1),
+                    "cpcb_aqi_forecast": round(val, 1),
+                    "cpcb_category": mid_comp["category"],
+                    "dominant_pollutant": mid_comp["dominant_pollutant"],
+                    "wind_speed_10m": base_pt["wind_speed_10m"],
+                    "boundary_layer_height": base_pt["boundary_layer_height"],
+                }
+            )
+
+        key_horizons = []
+        for h in HORIZONS:
+            row_h = hourly_series[h - 1]
+            key_horizons.append(
+                {
+                    "horizon": f"+{h}h",
+                    "timestamp": row_h["timestamp"],
+                    "persistence_pm25": round(cur_aqi, 1),
+                    "persistence_value": round(cur_aqi, 1),
+                    "lgbm_cqr": {},
+                    "wind_stgnn": {},
+                    "ensemble_pm25": row_h["forecast_value"],
+                    "predicted_value": row_h["forecast_value"],
+                    "lower_90": row_h["lower_90"],
+                    "upper_90": row_h["upper_90"],
+                    "cpcb_category": row_h["cpcb_category"],
+                    "dominant_pollutant": row_h["dominant_pollutant"],
+                }
+            )
+
+        return {
+            "station": station_info,
+            "origin_ts": str(self.latest_observed_ts),
+            "pollutant": "cpcb_aqi",
+            "pollutant_label": POLLUTANT_DISPLAY_LABELS["cpcb_aqi"],
+            "unit": "AQI",
+            "current_value": round(cur_aqi, 1),
+            "cpcb_category": cur_comp["category"],
+            "dominant_pollutant": cur_comp["dominant_pollutant"],
+            "sub_indices": cur_comp["sub_indices"],
+            "primary_model": "Multi-Pollutant Indian CPCB Composite AQI (Max Sub-Index)",
+            "uncertainty_method": "Propagated 90% Conformal Bounds across PM2.5, PM10, NO₂, SO₂, O₃",
+            "key_horizons": key_horizons,
+            "hourly_series": hourly_series,
+            "benchmark_reference": {
+                "mean_24_72h": self.multi_pollutant_benchmarks.get("results", []),
+                "all_horizons": self.multi_pollutant_benchmarks.get("results", []),
+                "splits": self.multi_pollutant_benchmarks.get("splits", {}),
+            },
+        }
+
+    def get_forecast(self, station_id: str, pollutant: str = "pm2_5") -> dict[str, Any]:
+        station_info = self._validate_station(station_id)
+        cache_key = f"{station_id}:{pollutant}"
+        if cache_key in self._forecast_cache:
+            return self._forecast_cache[cache_key]
+
+        if pollutant == "pm2_5":
+            result = self._forecast_pm25_core(station_id, station_info)
+        elif pollutant == "cpcb_aqi":
+            result = self._forecast_composite_aqi(station_id, station_info)
+        else:
+            result = self._forecast_auxiliary_pollutant(station_id, station_info, pollutant)
+
+        self._forecast_cache[cache_key] = result
         return result
 
     def _compute_live_shap(self) -> dict[str, dict[str, dict]]:

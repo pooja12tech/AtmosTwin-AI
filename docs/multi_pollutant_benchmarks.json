@@ -1,0 +1,158 @@
+{
+  "generated_utc": "2026-12-27T12:27:34.400952+00:00",
+  "model": "LightGBM Quantile (q10/q50/q90) + Split Conformal (90% Target Coverage)",
+  "embargo_hours": 72,
+  "splits": {
+    "train_origins": 1400,
+    "calibration_origins": 272,
+    "test_origins": 272,
+    "train_range": "2026-09-21 00:00:00 -> 2026-11-18 07:00:00",
+    "test_range": "2026-12-05 16:00:00 -> 2026-12-16 23:00:00"
+  },
+  "results": [
+    {
+      "pollutant": "pm10",
+      "label": "PM10",
+      "horizon": "+24h",
+      "rmse": 54.437,
+      "mae": 41.805,
+      "r2": -0.4668,
+      "coverage_pct": 76.65,
+      "mpiw": 128.15,
+      "winkler_score": 269.82,
+      "q_hat": 64.94
+    },
+    {
+      "pollutant": "pm10",
+      "label": "PM10",
+      "horizon": "+48h",
+      "rmse": 70.663,
+      "mae": 55.416,
+      "r2": -1.5089,
+      "coverage_pct": 78.79,
+      "mpiw": 158.45,
+      "winkler_score": 343.57,
+      "q_hat": 83.67
+    },
+    {
+      "pollutant": "pm10",
+      "label": "PM10",
+      "horizon": "+72h",
+      "rmse": 71.534,
+      "mae": 57.286,
+      "r2": -1.6831,
+      "coverage_pct": 72.51,
+      "mpiw": 154.89,
+      "winkler_score": 367.26,
+      "q_hat": 77.524
+    },
+    {
+      "pollutant": "nitrogen_dioxide",
+      "label": "NO\u2082",
+      "horizon": "+24h",
+      "rmse": 12.929,
+      "mae": 9.257,
+      "r2": 0.6372,
+      "coverage_pct": 100.0,
+      "mpiw": 78.54,
+      "winkler_score": 78.54,
+      "q_hat": 46.713
+    },
+    {
+      "pollutant": "nitrogen_dioxide",
+      "label": "NO\u2082",
+      "horizon": "+48h",
+      "rmse": 13.185,
+      "mae": 10.042,
+      "r2": 0.6271,
+      "coverage_pct": 98.66,
+      "mpiw": 63.66,
+      "winkler_score": 65.03,
+      "q_hat": 35.422
+    },
+    {
+      "pollutant": "nitrogen_dioxide",
+      "label": "NO\u2082",
+      "horizon": "+72h",
+      "rmse": 14.048,
+      "mae": 10.67,
+      "r2": 0.5764,
+      "coverage_pct": 97.83,
+      "mpiw": 67.22,
+      "winkler_score": 69.23,
+      "q_hat": 36.944
+    },
+    {
+      "pollutant": "ozone",
+      "label": "O\u2083",
+      "horizon": "+24h",
+      "rmse": 22.314,
+      "mae": 15.32,
+      "r2": 0.7422,
+      "coverage_pct": 87.15,
+      "mpiw": 53.48,
+      "winkler_score": 110.55,
+      "q_hat": 26.787
+    },
+    {
+      "pollutant": "ozone",
+      "label": "O\u2083",
+      "horizon": "+48h",
+      "rmse": 25.716,
+      "mae": 19.905,
+      "r2": 0.6617,
+      "coverage_pct": 81.67,
+      "mpiw": 66.64,
+      "winkler_score": 116.1,
+      "q_hat": 33.582
+    },
+    {
+      "pollutant": "ozone",
+      "label": "O\u2083",
+      "horizon": "+72h",
+      "rmse": 22.825,
+      "mae": 17.17,
+      "r2": 0.7442,
+      "coverage_pct": 77.74,
+      "mpiw": 55.91,
+      "winkler_score": 110.52,
+      "q_hat": 27.987
+    },
+    {
+      "pollutant": "sulphur_dioxide",
+      "label": "SO\u2082",
+      "horizon": "+24h",
+      "rmse": 18.374,
+      "mae": 12.057,
+      "r2": 0.1312,
+      "coverage_pct": 95.57,
+      "mpiw": 72.57,
+      "winkler_score": 83.82,
+      "q_hat": 43.079
+    },
+    {
+      "pollutant": "sulphur_dioxide",
+      "label": "SO\u2082",
+      "horizon": "+48h",
+      "rmse": 19.759,
+      "mae": 13.237,
+      "r2": -0.0176,
+      "coverage_pct": 94.39,
+      "mpiw": 73.52,
+      "winkler_score": 87.81,
+      "q_hat": 44.189
+    },
+    {
+      "pollutant": "sulphur_dioxide",
+      "label": "SO\u2082",
+      "horizon": "+72h",
+      "rmse": 21.112,
+      "mae": 14.405,
+      "r2": -0.2068,
+      "coverage_pct": 93.22,
+      "mpiw": 72.47,
+      "winkler_score": 91.81,
+      "q_hat": 42.316
+    }
+  ]
+}

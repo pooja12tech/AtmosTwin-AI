@@ -13,21 +13,62 @@ import {
   YAxis,
 } from "recharts";
 import { Activity, ArrowUpRight, Hospital, School, ShieldCheck, Wind } from "lucide-react";
-import type { ExplainResponse, ForecastResponse, Station } from "../types";
+import type { ExplainResponse, ForecastResponse, PollutantKey, Station } from "../types";
 
 interface ForecastXaiDrawerProps {
   stations: Station[];
   selectedStationId: string;
   onSelectStation: (stationId: string) => void;
+  selectedPollutant: PollutantKey;
+  onSelectPollutant: (pollutant: PollutantKey) => void;
   forecast: ForecastResponse | null;
   explain: ExplainResponse | null;
   loading: boolean;
+}
+
+const POLLUTANT_TABS: Array<{ key: PollutantKey; label: string }> = [
+  { key: "pm2_5", label: "PM2.5" },
+  { key: "pm10", label: "PM10" },
+  { key: "nitrogen_dioxide", label: "NO₂" },
+  { key: "ozone", label: "O₃" },
+  { key: "sulphur_dioxide", label: "SO₂" },
+  { key: "cpcb_aqi", label: "CPCB AQI" },
+];
+
+const POLLUTANT_SHORT: Record<string, string> = {
+  pm2_5: "PM2.5",
+  pm10: "PM10",
+  nitrogen_dioxide: "NO₂",
+  ozone: "O₃",
+  sulphur_dioxide: "SO₂",
+  cpcb_aqi: "CPCB AQI",
+};
+
+function cpcbBadgeClass(cat?: string | null): string {
+  switch (cat) {
+    case "Good":
+      return "border-green-500/40 bg-green-500/15 text-green-300";
+    case "Satisfactory":
+      return "border-lime-500/40 bg-lime-500/15 text-lime-300";
+    case "Moderate":
+      return "border-yellow-500/40 bg-yellow-500/15 text-yellow-200";
+    case "Poor":
+      return "border-orange-500/40 bg-orange-500/15 text-orange-300";
+    case "Very Poor":
+      return "border-red-500/40 bg-red-500/15 text-red-300";
+    case "Severe":
+      return "border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-300";
+    default:
+      return "border-slate-700 bg-slate-800/60 text-slate-300";
+  }
 }
 
 export function ForecastXaiDrawer({
   stations,
   selectedStationId,
   onSelectStation,
+  selectedPollutant,
+  onSelectPollutant,
   forecast,
   explain,
   loading,
@@ -35,13 +76,15 @@ export function ForecastXaiDrawer({
   const [shapHorizon, setShapHorizon] = useState<"+24h" | "+48h" | "+72h">("+24h");
 
   const st = forecast?.station || stations.find((s) => s.station_id === selectedStationId);
+  const activeUnit = forecast?.unit ?? (selectedPollutant === "cpcb_aqi" ? "AQI" : "µg/m³");
+  const activeLabel = forecast?.pollutant_label ?? POLLUTANT_SHORT[selectedPollutant] ?? "PM2.5";
 
   // Transform hourly series so Recharts renders [lower_90, upper_90] as a clean shaded band
   const chartData = (forecast?.hourly_series || []).map((pt) => ({
     hour: `+${pt.horizon_hour}h`,
     horizon_hour: pt.horizon_hour,
-    pm25_forecast: pt.pm25_forecast,
-    persistence_pm25: pt.persistence_pm25,
+    pm25_forecast: pt.forecast_value ?? pt.pm25_forecast,
+    persistence_pm25: pt.persistence_value ?? pt.persistence_pm25,
     lower_90: pt.lower_90,
     band_height: Math.max(0, Number((pt.upper_90 - pt.lower_90).toFixed(2))),
     upper_90: pt.upper_90,
@@ -95,6 +138,42 @@ export function ForecastXaiDrawer({
         )}
       </div>
 
+      {/* Multi-Pollutant & CPCB AQI Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-950/80 p-1">
+          {POLLUTANT_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => onSelectPollutant(tab.key)}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                selectedPollutant === tab.key
+                  ? tab.key === "cpcb_aqi"
+                    ? "bg-amber-500/25 text-amber-200 border border-amber-400/40"
+                    : "bg-emerald-500/25 text-emerald-200 border border-emerald-400/40"
+                  : "text-slate-400 hover:text-slate-200 border border-transparent"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {!loading && forecast && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            {forecast.cpcb_category && (
+              <span className={`rounded-full border px-2 py-0.5 font-semibold ${cpcbBadgeClass(forecast.cpcb_category)}`}>
+                {forecast.cpcb_category}
+              </span>
+            )}
+            {selectedPollutant === "cpcb_aqi" && forecast.dominant_pollutant && (
+              <span className="rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-medium text-cyan-200">
+                Dominant: {POLLUTANT_SHORT[forecast.dominant_pollutant] ?? forecast.dominant_pollutant}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
       {loading && (
         <div className="flex h-40 items-center justify-center text-sm text-slate-400">
           Loading 72h conformal forecast and SHAP attributions…
@@ -112,15 +191,20 @@ export function ForecastXaiDrawer({
               >
                 <div className="flex items-center justify-between text-[11px] text-slate-400">
                   <span className="font-semibold text-cyan-300">{kh.horizon}</span>
-                  <span>Pers: {kh.persistence_pm25.toFixed(0)}</span>
+                  <span>Pers: {(kh.persistence_value ?? kh.persistence_pm25).toFixed(0)}</span>
                 </div>
                 <div className="mt-1 text-lg font-bold text-white">
-                  {kh.ensemble_pm25.toFixed(1)}{" "}
-                  <span className="text-[11px] font-normal text-slate-400">µg/m³</span>
+                  {(kh.predicted_value ?? kh.ensemble_pm25).toFixed(1)}{" "}
+                  <span className="text-[11px] font-normal text-slate-400">{activeUnit}</span>
                 </div>
                 <div className="text-[11px] text-emerald-300/90">
                   90% CI [{kh.lower_90.toFixed(0)}, {kh.upper_90.toFixed(0)}]
                 </div>
+                {selectedPollutant === "cpcb_aqi" && kh.dominant_pollutant && (
+                  <div className="mt-0.5 text-[10px] text-amber-300/90">
+                    Dom: {POLLUTANT_SHORT[kh.dominant_pollutant] ?? kh.dominant_pollutant}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -130,7 +214,7 @@ export function ForecastXaiDrawer({
             <div className="mb-2 flex items-center justify-between">
               <div>
                 <h3 className="text-xs font-semibold text-slate-200">
-                  72-Hour PM2.5 Forecast & 90% Conformal Interval
+                  72-Hour {activeLabel} Forecast & 90% Conformal Interval
                 </h3>
                 <p className="text-[11px] text-slate-400">
                   {forecast.uncertainty_method} · Origin {forecast.origin_ts}
@@ -155,10 +239,10 @@ export function ForecastXaiDrawer({
                       fontSize: "11px",
                     }}
                     formatter={(val: number, name: string) => {
-                      if (name === "lower_90") return [`${val.toFixed(1)} µg/m³`, "90% Lower"];
-                      if (name === "band_height") return [`+${val.toFixed(1)} µg/m³`, "90% Band Width"];
-                      if (name === "pm25_forecast") return [`${val.toFixed(1)} µg/m³`, "Ensemble Forecast"];
-                      if (name === "persistence_pm25") return [`${val.toFixed(1)} µg/m³`, "Persistence Baseline"];
+                      if (name === "lower_90") return [`${val.toFixed(1)} ${activeUnit}`, "90% Lower"];
+                      if (name === "band_height") return [`+${val.toFixed(1)} ${activeUnit}`, "90% Band Width"];
+                      if (name === "pm25_forecast") return [`${val.toFixed(1)} ${activeUnit}`, `${activeLabel} Forecast`];
+                      if (name === "persistence_pm25") return [`${val.toFixed(1)} ${activeUnit}`, "Persistence Baseline"];
                       return [val, name];
                     }}
                   />
