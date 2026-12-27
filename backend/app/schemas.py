@@ -95,6 +95,15 @@ class VegetationResponse(BaseModel):
     geojson: dict[str, Any]
 
 
+class UhiResponse(BaseModel):
+    metadata: dict[str, Any]
+    hottest_station: dict[str, Any]
+    coolest_station: dict[str, Any]
+    ndvi_uhi_correlation: float | None
+    stations: list[dict[str, Any]]
+    grid_points: list[dict[str, Any]]
+
+
 class ChatResponse(BaseModel):
     reply: str
     provider: str

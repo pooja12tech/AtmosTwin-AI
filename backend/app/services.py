@@ -46,6 +46,7 @@ from ml.pipelines.build_spatial_graph import (
     haversine_matrix,
 )
 from ml.pipelines.build_vegetation_layer import GEOJSON_OUT_PATH as VEGETATION_GEOJSON_PATH, preserve_vegetation_columns
+from ml.pipelines.build_uhi_layer import UHI_GRID_OUT_PATH, preserve_uhi_columns
 from ml.pipelines.delhi_stations import get_stations_records
 from ml.pipelines.fetch_delhi_data import (
     clean_and_engineer,
@@ -260,6 +261,11 @@ class AtmosTwinService:
                 if VEGETATION_GEOJSON_PATH.exists()
                 else None
             )
+            self.uhi_payload: dict[str, Any] | None = (
+                json.loads(UHI_GRID_OUT_PATH.read_text(encoding="utf-8"))
+                if UHI_GRID_OUT_PATH.exists()
+                else None
+            )
 
             # Load Phase 3 simulation context & invalidate forecast/explain caches
             self.sim_ctx: SimulationContext = load_simulation_context()
@@ -319,6 +325,21 @@ class AtmosTwinService:
                         if hasattr(row, "ndvi_score") and pd.notna(row.ndvi_score)
                         else None
                     ),
+                    "surface_temp_c": (
+                        round(float(row.surface_temp_c), 2)
+                        if hasattr(row, "surface_temp_c") and pd.notna(row.surface_temp_c)
+                        else None
+                    ),
+                    "uhi_intensity_c": (
+                        round(float(row.uhi_intensity_c), 2)
+                        if hasattr(row, "uhi_intensity_c") and pd.notna(row.uhi_intensity_c)
+                        else None
+                    ),
+                    "heat_risk_tier": (
+                        str(row.heat_risk_tier)
+                        if hasattr(row, "heat_risk_tier") and pd.notna(row.heat_risk_tier)
+                        else None
+                    ),
                     "latest_pm25": round(float(obs["pm2_5"]), 2) if obs is not None else None,
                     "latest_pm10": round(float(obs["pm10"]), 2) if obs is not None else None,
                     "latest_no2": round(float(obs["nitrogen_dioxide"]), 2) if obs is not None else None,
@@ -347,6 +368,8 @@ class AtmosTwinService:
         pm25_vals = [s["latest_pm25"] for s in stations_out if s["latest_pm25"] is not None]
         ndvi_vals = [s["ndvi_score"] for s in stations_out if s["ndvi_score"] is not None]
         green_vals = [s["green_cover_pct"] for s in stations_out if s["green_cover_pct"] is not None]
+        lst_vals = [s["surface_temp_c"] for s in stations_out if s["surface_temp_c"] is not None]
+        uhi_vals = [s["uhi_intensity_c"] for s in stations_out if s["uhi_intensity_c"] is not None]
         top_station = max(stations_out, key=lambda s: s["latest_pm25"] or 0.0)
 
         return {
@@ -360,6 +383,8 @@ class AtmosTwinService:
                 "equity_weighted_pm25": round(self.sim_ctx.baseline_equity_pm25, 2),
                 "mean_ndvi": round(float(np.mean(ndvi_vals)), 3) if ndvi_vals else None,
                 "mean_green_cover_pct": round(float(np.mean(green_vals)), 2) if green_vals else None,
+                "mean_surface_temp_c": round(float(np.mean(lst_vals)), 2) if lst_vals else None,
+                "mean_uhi_intensity_c": round(float(np.mean(uhi_vals)), 2) if uhi_vals else None,
             },
             "stations": stations_out,
             "wind_edges": edges_out,
@@ -401,6 +426,24 @@ class AtmosTwinService:
             "city_mean_green_cover_pct": mean_green,
             "station_summary": station_summary,
             "geojson": self.vegetation_geojson,
+        }
+
+    def get_uhi(self) -> dict[str, Any]:
+        """Return Module 7 Urban Heat Island station metrics, IDW grid, extrema, and NDVI correlation."""
+        if self.uhi_payload is None and UHI_GRID_OUT_PATH.exists():
+            self.uhi_payload = json.loads(UHI_GRID_OUT_PATH.read_text(encoding="utf-8"))
+        if self.uhi_payload is None:
+            raise FileNotFoundError(
+                "UHI layer not found. Run `python -m ml.pipelines.build_uhi_layer` first."
+            )
+        meta = self.uhi_payload.get("metadata") or {}
+        return {
+            "metadata": meta,
+            "hottest_station": self.uhi_payload.get("hottest_station") or {},
+            "coolest_station": self.uhi_payload.get("coolest_station") or {},
+            "ndvi_uhi_correlation": meta.get("ndvi_uhi_correlation"),
+            "stations": self.uhi_payload.get("stations") or [],
+            "grid_points": self.uhi_payload.get("grid_points") or [],
         }
 
     def _validate_station(self, station_id: str) -> dict[str, Any]:
@@ -648,6 +691,7 @@ class AtmosTwinService:
             pois_df = fetch_osm_sensitive_pois()
             enriched_stations = compute_equity_weights(stations_df, pois_df)
             enriched_stations = preserve_vegetation_columns(enriched_stations, PROCESSED_DIR / "delhi_stations.parquet")
+            enriched_stations = preserve_uhi_columns(enriched_stations, PROCESSED_DIR / "delhi_stations.parquet")
             static_edges = build_static_edges(enriched_stations, dist_km, bearing_deg)
             latest_edges = compute_latest_wind_edges(static_edges, env_df)
 

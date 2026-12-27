@@ -18,6 +18,7 @@ from backend.app.schemas import (
     RefreshDataRequest,
     RefreshDataResponse,
     StationsResponse,
+    UhiResponse,
     VegetationResponse,
 )
 from backend.app.services import AtmosTwinService
@@ -64,6 +65,14 @@ def stations(request: Request) -> dict:
 def satellite_vegetation(request: Request) -> dict:
     try:
         return _svc(request).get_vegetation()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/satellite/uhi", response_model=UhiResponse)
+def satellite_uhi(request: Request) -> dict:
+    try:
+        return _svc(request).get_uhi()
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

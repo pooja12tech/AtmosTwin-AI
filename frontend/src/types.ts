@@ -12,6 +12,9 @@ export interface Station {
   equity_weight: number;
   green_cover_pct?: number | null;
   ndvi_score?: number | null;
+  surface_temp_c?: number | null;
+  uhi_intensity_c?: number | null;
+  heat_risk_tier?: string | null;
   latest_pm25: number | null;
   latest_pm10: number | null;
   latest_no2: number | null;
@@ -41,6 +44,8 @@ export interface CitySummary {
   equity_weighted_pm25: number;
   mean_ndvi?: number | null;
   mean_green_cover_pct?: number | null;
+  mean_surface_temp_c?: number | null;
+  mean_uhi_intensity_c?: number | null;
 }
 
 export interface StationsResponse {
@@ -167,6 +172,9 @@ export interface StationImpact {
   net_co2e_delta_t_day: number;
   ndvi_delta?: number;
   green_cover_gain_pct?: number;
+  uhi_cooling_c?: number;
+  simulated_surface_temp_c?: number | null;
+  simulated_uhi_c?: number | null;
 }
 
 export interface SimulateResponse {
@@ -191,6 +199,9 @@ export interface SimulateResponse {
   baseline_green_cover_pct?: number | null;
   simulated_green_cover_pct?: number | null;
   green_cover_gain_pct?: number;
+  baseline_uhi_mean_c?: number | null;
+  simulated_uhi_mean_c?: number | null;
+  uhi_cooling_c?: number;
   annual_cost_inr_crore: number;
   mobility_loss_pct: number;
   station_impacts: StationImpact[];
@@ -266,6 +277,55 @@ export interface VegetationResponse {
   city_mean_green_cover_pct: number | null;
   station_summary: StationVegetationSummary[];
   geojson: GreenZonesGeoJSON;
+}
+
+export interface UhiGridPoint {
+  lat: number;
+  lon: number;
+  surface_temp_c: number;
+  uhi_intensity_c: number;
+}
+
+export interface UhiStationSummary {
+  station_id: string;
+  name: string;
+  zone_type: string;
+  latitude: number;
+  longitude: number;
+  ndvi_score: number | null;
+  green_cover_pct: number | null;
+  surface_temp_c: number;
+  uhi_intensity_c: number;
+  heat_risk_tier: string;
+}
+
+export interface UhiResponse {
+  metadata: {
+    source?: string;
+    baseline_stations?: string[];
+    baseline_lst_c?: number;
+    mean_surface_temp_c?: number;
+    mean_uhi_intensity_c?: number;
+    ndvi_uhi_correlation?: number;
+    tier_counts?: Record<string, number>;
+  };
+  hottest_station: {
+    station_id: string;
+    name: string;
+    surface_temp_c: number;
+    uhi_intensity_c: number;
+    heat_risk_tier: string;
+  };
+  coolest_station: {
+    station_id: string;
+    name: string;
+    surface_temp_c: number;
+    uhi_intensity_c: number;
+    heat_risk_tier: string;
+  };
+  ndvi_uhi_correlation: number | null;
+  stations: UhiStationSummary[];
+  grid_points: UhiGridPoint[];
 }
 
 export interface ChatResponse {

@@ -158,7 +158,7 @@ export function PolicyLab({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
               <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5">
                 <div className="text-[11px] text-slate-400">CO2e Reduction</div>
                 <div className="mt-0.5 text-lg font-bold text-cyan-300">
@@ -195,6 +195,19 @@ export function PolicyLab({
                 </div>
                 <div className="text-[11px] text-slate-400">
                   {protectionStats.schoolsProtected} schools / {protectionStats.hospitalsProtected} hosp
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5">
+                <div className="text-[11px] text-slate-400">UHI Cooling</div>
+                <div className="mt-0.5 text-lg font-bold text-sky-300">
+                  -{(simulation.uhi_cooling_c ?? 0).toFixed(2)}{" "}
+                  <span className="text-xs font-normal">°C</span>
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  {simulation.ndvi_delta && simulation.ndvi_delta > 0
+                    ? `NDVI +${simulation.ndvi_delta.toFixed(4)}`
+                    : "Urban heat ΔT"}
                 </div>
               </div>
             </div>

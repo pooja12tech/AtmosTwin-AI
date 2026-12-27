@@ -43,6 +43,9 @@ def test_stations_endpoint(client: TestClient) -> None:
         "equity_weight",
         "green_cover_pct",
         "ndvi_score",
+        "surface_temp_c",
+        "uhi_intensity_c",
+        "heat_risk_tier",
         "latest_pm25",
         "latest_cpcb_aqi",
     ):
@@ -51,6 +54,8 @@ def test_stations_endpoint(client: TestClient) -> None:
     assert 0.08 <= sample["ndvi_score"] <= 0.78
     assert sample["green_cover_pct"] is not None
     assert 0.0 <= sample["green_cover_pct"] <= 100.0
+    assert sample["surface_temp_c"] is not None
+    assert sample["heat_risk_tier"] in {"Cool", "Moderate", "Elevated", "Severe UHI"}
 
 
 def test_satellite_vegetation_endpoint(client: TestClient) -> None:
@@ -69,6 +74,19 @@ def test_satellite_vegetation_endpoint(client: TestClient) -> None:
     props = gj["features"][0]["properties"]
     for key in ("name", "category", "area_ha", "ndvi_score", "is_key_lung"):
         assert key in props
+
+
+def test_satellite_uhi_endpoint(client: TestClient) -> None:
+    resp = client.get("/satellite/uhi")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data["stations"]) == 22
+    assert len(data["grid_points"]) >= 400
+    assert "station_id" in data["hottest_station"]
+    assert "station_id" in data["coolest_station"]
+    assert data["hottest_station"]["uhi_intensity_c"] > data["coolest_station"]["uhi_intensity_c"]
+    assert data["ndvi_uhi_correlation"] is not None
+    assert -1.0 <= data["ndvi_uhi_correlation"] < 0.0
 
 
 def test_forecast_endpoint_and_404(client: TestClient) -> None:
@@ -115,6 +133,7 @@ def test_simulate_endpoint(client: TestClient) -> None:
     assert data["annual_cost_inr_crore"] > 0.0
     assert data["ndvi_delta"] > 0.0
     assert data["green_cover_gain_pct"] > 0.0
+    assert data["uhi_cooling_c"] > 0.0
     assert len(data["station_impacts"]) == 22
 
 
@@ -176,9 +195,12 @@ def test_refresh_data_endpoint(client: TestClient, monkeypatch: pytest.MonkeyPat
     assert data["edges_count"] == 300
     assert data["total_rows"] == len(env_df)
 
-    # Confirm vegetation columns are preserved across /refresh-data
+    # Confirm vegetation & UHI columns are preserved across /refresh-data
     st_resp = client.get("/stations")
     assert st_resp.status_code == 200
     for s in st_resp.json()["stations"]:
         assert s["ndvi_score"] is not None
         assert s["green_cover_pct"] is not None
+        assert s["surface_temp_c"] is not None
+        assert s["uhi_intensity_c"] is not None
+        assert s["heat_risk_tier"] in {"Cool", "Moderate", "Elevated", "Severe UHI"}

@@ -6,6 +6,7 @@ import type {
   PolicyInput,
   SimulateResponse,
   StationsResponse,
+  UhiResponse,
   VegetationResponse,
 } from "./types";
 
@@ -27,6 +28,7 @@ export const api = {
   getHealth: () => requestJson<{ status: string; llm_provider: string; latest_observed_ts: string }>("/health"),
   getStations: () => requestJson<StationsResponse>("/stations"),
   getVegetation: () => requestJson<VegetationResponse>("/satellite/vegetation"),
+  getUhi: () => requestJson<UhiResponse>("/satellite/uhi"),
   getForecast: (stationId: string) => requestJson<ForecastResponse>(`/forecast/${encodeURIComponent(stationId)}`),
   getExplain: (stationId: string) => requestJson<ExplainResponse>(`/explain/${encodeURIComponent(stationId)}`),
   simulate: (policy: PolicyInput) =>

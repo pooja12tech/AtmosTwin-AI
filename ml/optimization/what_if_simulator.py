@@ -236,6 +236,10 @@ def evaluate_policy_batch(X: np.ndarray, ctx: SimulationContext) -> dict[str, np
     green_cover_gain_pct = green_cover_gain_frac * 100.0
     ndvi_delta = green_cover_gain_frac * TREE_CANOPY_NDVI_CONTRAST
 
+    # Urban Heat Island cooling (deg C): trees (shade + evapotranspiration),
+    # building efficiency (cool roofs / less AC waste heat), traffic reduction (less engine heat)
+    uhi_cooling_c = 1.35 * tr + 1.89 * b + 1.30 * t
+
     equity_pm25 = pm25_sim @ ctx.equity_weights
     pop_pm25 = pm25_sim @ ctx.pop_weights
     mean_pm25 = pm25_sim.mean(axis=1)
@@ -260,6 +264,7 @@ def evaluate_policy_batch(X: np.ndarray, ctx: SimulationContext) -> dict[str, np
         "mobility_loss_pct": mobility_loss,
         "green_cover_gain_pct": green_cover_gain_pct,
         "ndvi_delta": ndvi_delta,
+        "uhi_cooling_c": uhi_cooling_c,
         "pm25_sim_matrix": pm25_sim,
     }
 
@@ -293,8 +298,10 @@ def simulate_what_if(
     mob_loss = float(batch_res["mobility_loss_pct"][0])
     green_gain_pct = float(batch_res["green_cover_gain_pct"][0])
     ndvi_delta_mean = float(batch_res["ndvi_delta"][0])
+    uhi_cooling_mean = float(batch_res["uhi_cooling_c"][0])
 
     has_veg = {"green_cover_pct", "ndvi_score"}.issubset(ctx.stations_df.columns)
+    has_uhi = {"surface_temp_c", "uhi_intensity_c"}.issubset(ctx.stations_df.columns)
     base_green_arr = (
         ctx.stations_df["green_cover_pct"].fillna(0.0).to_numpy(dtype=float)
         if has_veg
@@ -305,14 +312,31 @@ def simulate_what_if(
         if has_veg
         else np.zeros(len(ctx.stations_df), dtype=float)
     )
+    base_lst_arr = (
+        ctx.stations_df["surface_temp_c"].fillna(0.0).to_numpy(dtype=float)
+        if has_uhi
+        else np.zeros(len(ctx.stations_df), dtype=float)
+    )
+    base_uhi_arr = (
+        ctx.stations_df["uhi_intensity_c"].fillna(0.0).to_numpy(dtype=float)
+        if has_uhi
+        else np.zeros(len(ctx.stations_df), dtype=float)
+    )
     # Prioritize afforestation slightly in higher-equity/vulnerable zones (mean weight = 1.0)
     eq_priority = ctx.raw_equity / max(float(ctx.raw_equity.mean()), 1e-6)
     st_green_gain = green_gain_pct * eq_priority
     st_ndvi_delta = ndvi_delta_mean * eq_priority
+    # Impervious, hotter zones capture slightly stronger UHI cooling from urban interventions
+    raw_imp = np.clip(1.0 - base_ndvi_arr, 0.25, 0.92) if has_veg else np.ones(len(ctx.stations_df), dtype=float)
+    heat_mult = (0.55 * (raw_imp / max(float(raw_imp.mean()), 1e-6)) + 0.45 * eq_priority)
+    heat_mult = heat_mult / max(float(heat_mult.mean()), 1e-6)
+    st_uhi_cooling = uhi_cooling_mean * heat_mult
     base_green_mean = float(base_green_arr.mean())
     base_ndvi_mean = float(base_ndvi_arr.mean())
     sim_green_mean = float(np.clip(base_green_arr + st_green_gain, 0.0, 100.0).mean()) if has_veg else green_gain_pct
     sim_ndvi_mean = float(np.clip(base_ndvi_arr + st_ndvi_delta, 0.08, 0.78).mean()) if has_veg else ndvi_delta_mean
+    base_uhi_mean = float(base_uhi_arr.mean())
+    sim_uhi_mean = float((base_uhi_arr - st_uhi_cooling).mean()) if has_uhi else -uhi_cooling_mean
 
     base_aqi = compute_indian_aqi_pm25(pd.Series(ctx.baseline_pm25)).to_numpy()
     sim_aqi = compute_indian_aqi_pm25(pd.Series(pm25_sim)).to_numpy()
@@ -341,6 +365,9 @@ def simulate_what_if(
                 "net_co2e_delta_t_day": round(co2_d, 2),
                 "ndvi_delta": round(float(st_ndvi_delta[idx]), 4),
                 "green_cover_gain_pct": round(float(st_green_gain[idx]), 3),
+                "uhi_cooling_c": round(float(st_uhi_cooling[idx]), 3),
+                "simulated_surface_temp_c": round(float(base_lst_arr[idx] - st_uhi_cooling[idx]), 2) if has_uhi else None,
+                "simulated_uhi_c": round(float(base_uhi_arr[idx] - st_uhi_cooling[idx]), 2) if has_uhi else None,
             }
         )
 
@@ -365,6 +392,9 @@ def simulate_what_if(
         "baseline_green_cover_pct": round(base_green_mean, 2) if has_veg else None,
         "simulated_green_cover_pct": round(sim_green_mean, 2) if has_veg else None,
         "green_cover_gain_pct": round(green_gain_pct, 3),
+        "baseline_uhi_mean_c": round(base_uhi_mean, 2) if has_uhi else None,
+        "simulated_uhi_mean_c": round(sim_uhi_mean, 2) if has_uhi else None,
+        "uhi_cooling_c": round(uhi_cooling_mean, 3),
         "annual_cost_inr_crore": round(cost_inr, 2),
         "mobility_loss_pct": round(mob_loss, 2),
         "station_impacts": station_impacts,

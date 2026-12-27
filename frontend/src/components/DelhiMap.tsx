@@ -3,8 +3,8 @@ import DeckGL from "@deck.gl/react";
 import { ArcLayer, ColumnLayer, GeoJsonLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
 import { HeatmapLayer } from "@deck.gl/aggregation-layers";
 import * as maplibregl from "maplibre-gl";
-import { Layers, Wind, ShieldAlert, Flame, Eye, Trees } from "lucide-react";
-import type { GreenZoneFeature, SimulateResponse, Station, VegetationResponse, WindEdge } from "../types";
+import { Layers, Wind, ShieldAlert, Flame, Eye, Trees, Thermometer } from "lucide-react";
+import type { GreenZoneFeature, SimulateResponse, Station, UhiGridPoint, UhiResponse, VegetationResponse, WindEdge } from "../types";
 
 interface DelhiMapProps {
   stations: Station[];
@@ -13,6 +13,7 @@ interface DelhiMapProps {
   onSelectStation: (stationId: string) => void;
   simulationResult?: SimulateResponse | null;
   vegetation?: VegetationResponse | null;
+  uhi?: UhiResponse | null;
 }
 
 interface ViewState {
@@ -59,6 +60,7 @@ export function DelhiMap({
   onSelectStation,
   simulationResult,
   vegetation,
+  uhi,
 }: DelhiMapProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -67,6 +69,7 @@ export function DelhiMap({
   const [showColumns, setShowColumns] = useState(true);
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [showGreenCover, setShowGreenCover] = useState(true);
+  const [showUhi, setShowUhi] = useState(false);
   const [showWindArcs, setShowWindArcs] = useState(true);
   const [showEquity, setShowEquity] = useState(true);
   const [showSimulatedOverlay, setShowSimulatedOverlay] = useState(true);
@@ -78,6 +81,7 @@ export function DelhiMap({
     simPm?: number;
     delta?: number;
     ndviDelta?: number;
+    uhiCooling?: number;
   } | null>(null);
 
   // Initialize MapLibre GL dark basemap behind Deck.gl
@@ -127,13 +131,14 @@ export function DelhiMap({
   }, [showWindArcs]);
 
   const simLookup = useMemo(() => {
-    const map = new Map<string, { simulated_pm25: number; pm25_delta: number; ndvi_delta?: number }>();
+    const map = new Map<string, { simulated_pm25: number; pm25_delta: number; ndvi_delta?: number; uhi_cooling_c?: number }>();
     if (simulationResult?.station_impacts) {
       for (const item of simulationResult.station_impacts) {
         map.set(item.station_id, {
           simulated_pm25: item.simulated_pm25,
           pm25_delta: item.pm25_delta,
           ndvi_delta: item.ndvi_delta,
+          uhi_cooling_c: item.uhi_cooling_c,
         });
       }
     }
@@ -144,6 +149,12 @@ export function DelhiMap({
   const treeBoost =
     showSimulatedOverlay && simulationResult?.policy.urban_trees_thousands
       ? Math.min(1, simulationResult.policy.urban_trees_thousands / 500)
+      : 0;
+
+  // Active simulated UHI cooling magnitude (deg C)
+  const activeUhiCooling =
+    showSimulatedOverlay && simulationResult?.uhi_cooling_c
+      ? simulationResult.uhi_cooling_c
       : 0;
 
   const stationMap = useMemo(() => {
@@ -195,6 +206,31 @@ export function DelhiMap({
         updateTriggers: {
           getFillColor: [treeBoost],
           getLineColor: [treeBoost],
+        },
+      }),
+
+    showUhi &&
+      uhi &&
+      uhi.grid_points.length > 0 &&
+      new HeatmapLayer<UhiGridPoint>({
+        id: "uhi-thermal-heatmap",
+        data: uhi.grid_points,
+        getPosition: (d) => [d.lon, d.lat],
+        getWeight: (d) => Math.max(0.05, d.uhi_intensity_c + 1.0 - activeUhiCooling),
+        radiusPixels: 56,
+        intensity: Math.max(0.45, 1.15 - activeUhiCooling * 0.22),
+        threshold: 0.06,
+        opacity: Math.max(0.32, 0.58 - activeUhiCooling * 0.08),
+        colorRange: [
+          [254, 240, 138],
+          [251, 191, 36],
+          [249, 115, 22],
+          [239, 68, 68],
+          [185, 28, 28],
+          [127, 29, 29],
+        ],
+        updateTriggers: {
+          getWeight: [activeUhiCooling],
         },
       }),
 
@@ -280,6 +316,7 @@ export function DelhiMap({
               simPm: sim?.simulated_pm25,
               delta: sim?.pm25_delta,
               ndviDelta: showSimulatedOverlay ? sim?.ndvi_delta : undefined,
+              uhiCooling: showSimulatedOverlay ? sim?.uhi_cooling_c : undefined,
             });
           } else {
             setHoverInfo(null);
@@ -375,6 +412,21 @@ export function DelhiMap({
           )}
         </button>
         <button
+          onClick={() => setShowUhi((v) => !v)}
+          className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+            showUhi ? "bg-rose-500/20 text-rose-300 border border-rose-500/40" : "bg-slate-900/80 text-slate-400 border border-slate-800"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <Thermometer className="h-3.5 w-3.5" /> Heat Island (UHI)
+          </span>
+          {activeUhiCooling > 0 && showUhi && (
+            <span className="rounded bg-sky-400/25 px-1 text-[10px] font-mono text-sky-200">
+              -{activeUhiCooling.toFixed(1)}°C
+            </span>
+          )}
+        </button>
+        <button
           onClick={() => setShowWindArcs((v) => !v)}
           className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
             showWindArcs ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "bg-slate-900/80 text-slate-400 border border-slate-800"
@@ -418,6 +470,11 @@ export function DelhiMap({
           {showGreenCover && (
             <span className="ml-1 border-l border-slate-700 pl-2 text-emerald-300">
               ■ NDVI Green Lungs
+            </span>
+          )}
+          {showUhi && (
+            <span className="ml-1 border-l border-slate-700 pl-2 text-rose-300">
+              ■ UHI Amber→Crimson
             </span>
           )}
         </div>
@@ -464,6 +521,18 @@ export function DelhiMap({
             <span>Green Cover:</span>
             <span className="text-right font-mono text-green-300">
               {hoverInfo.station.green_cover_pct != null ? `${hoverInfo.station.green_cover_pct.toFixed(1)}%` : "—"}
+            </span>
+            <span>Surface Temp:</span>
+            <span className="text-right font-mono text-orange-300">
+              {hoverInfo.station.surface_temp_c != null
+                ? `${(hoverInfo.station.surface_temp_c - (hoverInfo.uhiCooling ?? 0)).toFixed(1)} °C`
+                : "—"}
+            </span>
+            <span>UHI ΔT:</span>
+            <span className="text-right font-mono text-rose-300">
+              {hoverInfo.station.uhi_intensity_c != null
+                ? `${(hoverInfo.station.uhi_intensity_c - (hoverInfo.uhiCooling ?? 0)) >= 0 ? "+" : ""}${(hoverInfo.station.uhi_intensity_c - (hoverInfo.uhiCooling ?? 0)).toFixed(2)} °C`
+                : "—"}
             </span>
           </div>
         </div>
