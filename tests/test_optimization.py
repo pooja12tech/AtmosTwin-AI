@@ -148,3 +148,55 @@ def test_nsga2_tight_budget_feasibility() -> None:
     for b in opt_tight["bundles"].values():
         assert b["annual_cost_inr_crore"] <= 1800.0 + 1e-4
         assert b["mobility_loss_pct"] <= 12.0 + 1e-4
+
+
+def test_grap_stage_thresholds_and_uncertainty_escalation() -> None:
+    from ml.optimization.grap_alerts import classify_grap_stage, evaluate_grap_alerts
+
+    assert classify_grap_stage(150)["stage_num"] == 0
+    assert classify_grap_stage(200)["label"] == "Normal / Watch"
+    assert classify_grap_stage(201)["label"] == "Stage I - Poor"
+    assert classify_grap_stage(300)["stage_num"] == 1
+    assert classify_grap_stage(301)["label"] == "Stage II - Very Poor"
+    assert classify_grap_stage(400)["stage_num"] == 2
+    assert classify_grap_stage(401)["label"] == "Stage III - Severe"
+    assert classify_grap_stage(450)["stage_num"] == 3
+    assert classify_grap_stage(451)["label"] == "Stage IV - Severe+"
+
+    # Uncertainty-aware escalation: current AQI=180 (Normal), expected peak=280 (Stage I),
+    # upper_90 PM2.5=260 -> AQI > 400 (Stage III/IV) -> must flag uncertainty_escalated=True
+    mock_stations = [
+        {
+            "station_id": "DL_TEST",
+            "name": "Test Hub",
+            "zone_type": "traffic_hub",
+            "equity_weight": 0.9,
+            "schools_within_2_5km": 12,
+            "hospitals_within_2_5km": 4,
+            "latest_cpcb_aqi": 180.0,
+            "latest_pm25": 84.0,
+        }
+    ]
+    mock_fc = {
+        "DL_TEST": {
+            "hourly_series": [
+                {
+                    "horizon_hour": 12,
+                    "pm25_forecast": 114.0,
+                    "cpcb_aqi_forecast": 280.0,
+                    "upper_90": 260.0,
+                }
+            ]
+        }
+    }
+    res = evaluate_grap_alerts(mock_stations, mock_fc)
+    assert res["current_stage_num"] == 0
+    assert res["early_warning_count"] == 1
+    assert res["uncertainty_escalated_count"] == 1
+    al = res["alerts"][0]
+    assert al["uncertainty_escalated"] is True
+    assert al["trigger_horizon"] == "+12h"
+    assert al["upper_90_stage_num"] >= 3
+    assert al["schools_within_2_5km"] == 12
+    assert al["hospitals_within_2_5km"] == 4
+    assert len(res["presets"]) == 4

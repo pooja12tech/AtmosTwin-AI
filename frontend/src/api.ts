@@ -3,6 +3,7 @@ import type {
   CityGeometryResponse,
   ExplainResponse,
   ForecastResponse,
+  GrapAlertsResponse,
   OptimizeResponse,
   PolicyInput,
   PollutantKey,
@@ -33,6 +34,7 @@ export const api = {
   getUhi: () => requestJson<UhiResponse>("/satellite/uhi"),
   getCityGeometry: (includeBuildings = true) =>
     requestJson<CityGeometryResponse>(`/city/geometry?include_buildings=${includeBuildings}`),
+  getGrapAlerts: () => requestJson<GrapAlertsResponse>("/alerts/grap"),
   getForecast: (stationId: string, pollutant: PollutantKey = "pm2_5") =>
     requestJson<ForecastResponse>(
       `/forecast/${encodeURIComponent(stationId)}?pollutant=${encodeURIComponent(pollutant)}`

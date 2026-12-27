@@ -46,6 +46,9 @@ export interface CitySummary {
   mean_green_cover_pct?: number | null;
   mean_surface_temp_c?: number | null;
   mean_uhi_intensity_c?: number | null;
+  mean_cpcb_aqi?: number | null;
+  grap_stage?: string | null;
+  grap_stage_num?: number | null;
 }
 
 export interface StationsResponse {
@@ -396,6 +399,57 @@ export interface CityGeometryResponse {
     buildings_count: number;
     mean_building_height_m: number | null;
   };
+}
+
+export interface GrapPreset {
+  id: string;
+  label: string;
+  short_label: string;
+  target_stage: number;
+  summary: string;
+  policy: PolicyInput;
+}
+
+export interface GrapStationAlert {
+  station_id: string;
+  name: string;
+  zone_type: string;
+  equity_weight: number;
+  schools_within_2_5km: number;
+  hospitals_within_2_5km: number;
+  current_aqi: number;
+  current_stage: string;
+  current_stage_num: number;
+  expected_peak_aqi: number;
+  expected_peak_hour: string;
+  expected_stage: string;
+  upper_90_peak_aqi: number;
+  upper_90_stage: string;
+  upper_90_stage_num: number;
+  trigger_horizon: string;
+  uncertainty_escalated: boolean;
+  recommended_preset_id: string;
+  recommended_interventions: string[];
+}
+
+export interface GrapAlertsResponse {
+  current_grap_stage: string;
+  current_stage_num: number;
+  city_mean_current_aqi: number;
+  forecast_peak_grap_stage: string;
+  forecast_peak_stage_num: number;
+  city_peak_expected_aqi: number;
+  forecast_upper_grap_stage: string;
+  forecast_upper_stage_num: number;
+  city_peak_upper_90_aqi: number;
+  early_warning_count: number;
+  uncertainty_escalated_count: number;
+  total_exposed_schools_2_5km: number;
+  total_exposed_hospitals_2_5km: number;
+  recommended_preset_id: string;
+  recommended_interventions: string[];
+  alerts: GrapStationAlert[];
+  presets: GrapPreset[];
 }
 
 export interface ChatResponse {

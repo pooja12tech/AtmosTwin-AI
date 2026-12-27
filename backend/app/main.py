@@ -14,6 +14,7 @@ from backend.app.schemas import (
     CityGeometryResponse,
     ExplainResponse,
     ForecastResponse,
+    GrapAlertsResponse,
     HealthResponse,
     OptimizeRequest,
     PolicyInput,
@@ -82,6 +83,11 @@ def satellite_uhi(request: Request) -> dict:
 @app.get("/city/geometry", response_model=CityGeometryResponse)
 def city_geometry(request: Request, include_buildings: bool = True) -> dict:
     return _svc(request).get_city_geometry(include_buildings=include_buildings)
+
+
+@app.get("/alerts/grap", response_model=GrapAlertsResponse)
+def grap_alerts(request: Request) -> dict:
+    return _svc(request).get_grap_alerts()
 
 
 PollutantParam = Literal["pm2_5", "pm10", "nitrogen_dioxide", "ozone", "sulphur_dioxide", "cpcb_aqi"]

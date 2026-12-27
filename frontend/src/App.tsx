@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, Bot, Globe2, RefreshCw, Sliders, Wind } from "lucide-react";
+import { AlertTriangle, BarChart3, Bot, Globe2, RefreshCw, Sliders, Wind } from "lucide-react";
 import { api } from "./api";
 import { BenchmarksView } from "./components/BenchmarksView";
 import { ChatDrawer } from "./components/ChatDrawer";
 import { DelhiMap } from "./components/DelhiMap";
 import { ForecastXaiDrawer } from "./components/ForecastXaiDrawer";
+import { GrapAlertsModal } from "./components/GrapAlertsModal";
 import { PolicyLab, ZERO_POLICY } from "./components/PolicyLab";
 import type {
   CityGeometryResponse,
   ExplainResponse,
   ForecastResponse,
+  GrapAlertsResponse,
+  GrapPreset,
   OptimizeResponse,
   PolicyInput,
   PollutantKey,
@@ -24,11 +27,13 @@ type ActiveTab = "map" | "policy" | "benchmarks";
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("map");
   const [chatOpen, setChatOpen] = useState(false);
+  const [grapOpen, setGrapOpen] = useState(false);
 
   const [stationsData, setStationsData] = useState<StationsResponse | null>(null);
   const [vegetationData, setVegetationData] = useState<VegetationResponse | null>(null);
   const [uhiData, setUhiData] = useState<UhiResponse | null>(null);
   const [cityGeometry, setCityGeometry] = useState<CityGeometryResponse | null>(null);
+  const [grapAlerts, setGrapAlerts] = useState<GrapAlertsResponse | null>(null);
   const [selectedStationId, setSelectedStationId] = useState<string>("DL_ANAND_VIHAR");
   const [selectedPollutant, setSelectedPollutant] = useState<PollutantKey>("pm2_5");
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
@@ -53,16 +58,18 @@ export function App() {
 
   const loadStations = useCallback(async () => {
     try {
-      const [data, veg, uhi, geom] = await Promise.all([
+      const [data, veg, uhi, geom, grap] = await Promise.all([
         api.getStations(),
         api.getVegetation().catch(() => null),
         api.getUhi().catch(() => null),
         api.getCityGeometry(true).catch(() => null),
+        api.getGrapAlerts().catch(() => null),
       ]);
       setStationsData(data);
       if (veg) setVegetationData(veg);
       if (uhi) setUhiData(uhi);
       if (geom) setCityGeometry(geom);
+      if (grap) setGrapAlerts(grap);
       setErrorMsg(null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -142,8 +149,26 @@ export function App() {
     setSimulation(bundle);
   };
 
+  const handleSimulateGrapPreset = (preset: GrapPreset, stationId?: string) => {
+    setPolicy(preset.policy);
+    if (stationId) setSelectedStationId(stationId);
+    setActiveTab("policy");
+  };
+
   const hasActivePolicy = Object.values(policy).some((v) => v > 0);
   const city = stationsData?.city_summary;
+
+  const grapStageNum = grapAlerts?.forecast_upper_stage_num ?? city?.grap_stage_num ?? 0;
+  const grapPillStyle =
+    grapStageNum >= 4
+      ? "border-fuchsia-500/60 bg-fuchsia-500/20 text-fuchsia-200 hover:bg-fuchsia-500/30"
+      : grapStageNum === 3
+      ? "border-red-500/60 bg-red-500/20 text-red-200 hover:bg-red-500/30"
+      : grapStageNum === 2
+      ? "border-orange-500/60 bg-orange-500/20 text-orange-200 hover:bg-orange-500/30"
+      : grapStageNum === 1
+      ? "border-yellow-500/50 bg-yellow-500/20 text-yellow-200 hover:bg-yellow-500/30"
+      : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25";
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
@@ -216,6 +241,24 @@ export function App() {
           </nav>
 
           <button
+            onClick={() => setGrapOpen(true)}
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${grapPillStyle}`}
+            title="Open CAQM GRAP Early-Warning Console"
+          >
+            <AlertTriangle className="h-3.5 w-3.5" />
+            <span>
+              {grapAlerts
+                ? grapAlerts.forecast_upper_grap_stage.split(" - ")[0]
+                : city?.grap_stage?.split(" - ")[0] ?? "GRAP"}
+            </span>
+            {grapAlerts && grapAlerts.early_warning_count > 0 && (
+              <span className="rounded-full bg-slate-950/60 px-1.5 py-0.2 font-mono text-[10px]">
+                {grapAlerts.early_warning_count}
+              </span>
+            )}
+          </button>
+
+          <button
             onClick={handleRefresh}
             disabled={refreshing}
             className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 disabled:opacity-50"
@@ -280,6 +323,7 @@ export function App() {
             optLoading={optLoading}
             onRunOptimize={runOptimize}
             onApplyBundle={handleApplyBundle}
+            grapPresets={grapAlerts?.presets}
           />
         )}
 
@@ -297,6 +341,13 @@ export function App() {
         onClose={() => setChatOpen(false)}
         selectedStationId={selectedStationId}
         activePolicy={hasActivePolicy ? policy : ZERO_POLICY}
+      />
+
+      <GrapAlertsModal
+        open={grapOpen}
+        onClose={() => setGrapOpen(false)}
+        grapData={grapAlerts}
+        onSimulatePreset={handleSimulateGrapPreset}
       />
     </div>
   );

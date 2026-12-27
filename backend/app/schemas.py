@@ -118,6 +118,26 @@ class CityGeometryResponse(BaseModel):
     stats: dict[str, Any]
 
 
+class GrapAlertsResponse(BaseModel):
+    current_grap_stage: str
+    current_stage_num: int
+    city_mean_current_aqi: float
+    forecast_peak_grap_stage: str
+    forecast_peak_stage_num: int
+    city_peak_expected_aqi: float
+    forecast_upper_grap_stage: str
+    forecast_upper_stage_num: int
+    city_peak_upper_90_aqi: float
+    early_warning_count: int
+    uncertainty_escalated_count: int
+    total_exposed_schools_2_5km: int
+    total_exposed_hospitals_2_5km: int
+    recommended_preset_id: str
+    recommended_interventions: list[str]
+    alerts: list[dict[str, Any]]
+    presets: list[dict[str, Any]]
+
+
 class ChatResponse(BaseModel):
     reply: str
     provider: str

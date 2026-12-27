@@ -34,6 +34,8 @@ def test_stations_endpoint(client: TestClient) -> None:
     assert len(data["wind_edges"]) == 300
     assert "mean_pm25" in data["city_summary"]
     assert "baseline_co2e_tonnes_day" in data["city_summary"]
+    assert "grap_stage" in data["city_summary"]
+    assert "grap_stage_num" in data["city_summary"]
 
     sample = data["stations"][0]
     for key in (
@@ -209,9 +211,33 @@ def test_optimize_endpoint(client: TestClient) -> None:
         assert bundle["mobility_loss_pct"] <= 20.0 + 1e-4
 
 
+def test_grap_alerts_endpoint(client: TestClient) -> None:
+    resp = client.get("/alerts/grap")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["current_grap_stage"] in {
+        "Normal / Watch",
+        "Stage I - Poor",
+        "Stage II - Very Poor",
+        "Stage III - Severe",
+        "Stage IV - Severe+",
+    }
+    assert data["forecast_peak_grap_stage"] in {
+        "Normal / Watch",
+        "Stage I - Poor",
+        "Stage II - Very Poor",
+        "Stage III - Severe",
+        "Stage IV - Severe+",
+    }
+    assert data["early_warning_count"] == len(data["alerts"])
+    assert len(data["presets"]) == 4
+    preset_labels = {p["label"] for p in data["presets"]}
+    assert {"GRAP Stage II", "GRAP Stage III", "GRAP Stage IV", "Net-Zero 2035"}.issubset(preset_labels)
+
+
 def test_chat_endpoint_grounded(client: TestClient) -> None:
     payload = {
-        "message": "Why is PM2.5 changing at Anand Vihar and what balanced policy bundle do you recommend within 4500 Cr?",
+        "message": "What GRAP stage alerts are active at Anand Vihar and what balanced policy bundle do you recommend within 4500 Cr?",
         "station_id": "DL_ANAND_VIHAR",
         "max_budget_inr_crore": 4500.0,
         "max_mobility_loss_pct": 20.0,
@@ -222,8 +248,10 @@ def test_chat_endpoint_grounded(client: TestClient) -> None:
     assert len(data["reply"]) > 50
     assert "get_forecast" in data["tool_calls_used"]
     assert "get_explain" in data["tool_calls_used"]
+    assert "get_grap_alerts" in data["tool_calls_used"]
     assert "optimize_policy_portfolios" in data["tool_calls_used"]
     assert "city_summary" in data["grounded_facts"]
+    assert "grap_alerts" in data["grounded_facts"]
 
 
 def test_refresh_data_endpoint(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

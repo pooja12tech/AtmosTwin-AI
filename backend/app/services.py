@@ -47,6 +47,7 @@ from ml.models.multi_pollutant import (
 )
 from ml.models.stgnn import DECODER_HORIZONS, STGNNArtifacts, WindAwareSTGNN, predict_stgnn_for_origins
 from ml.optimization.carbon_inventory import compute_sectoral_co2e
+from ml.optimization.grap_alerts import classify_grap_stage, evaluate_grap_alerts
 from ml.optimization.policy_optimizer import optimize_policy_portfolios
 from ml.optimization.what_if_simulator import PolicyPortfolio, SimulationContext, load_simulation_context, simulate_what_if
 from ml.pipelines.build_spatial_graph import (
@@ -398,6 +399,9 @@ class AtmosTwinService:
         green_vals = [s["green_cover_pct"] for s in stations_out if s["green_cover_pct"] is not None]
         lst_vals = [s["surface_temp_c"] for s in stations_out if s["surface_temp_c"] is not None]
         uhi_vals = [s["uhi_intensity_c"] for s in stations_out if s["uhi_intensity_c"] is not None]
+        aqi_vals = [s["latest_cpcb_aqi"] for s in stations_out if s["latest_cpcb_aqi"] is not None]
+        mean_aqi = float(np.mean(aqi_vals)) if aqi_vals else 0.0
+        grap_stage = classify_grap_stage(mean_aqi)
         top_station = max(stations_out, key=lambda s: s["latest_pm25"] or 0.0)
 
         return {
@@ -413,6 +417,9 @@ class AtmosTwinService:
                 "mean_green_cover_pct": round(float(np.mean(green_vals)), 2) if green_vals else None,
                 "mean_surface_temp_c": round(float(np.mean(lst_vals)), 2) if lst_vals else None,
                 "mean_uhi_intensity_c": round(float(np.mean(uhi_vals)), 2) if uhi_vals else None,
+                "mean_cpcb_aqi": round(mean_aqi, 1),
+                "grap_stage": grap_stage["label"],
+                "grap_stage_num": grap_stage["stage_num"],
             },
             "stations": stations_out,
             "wind_edges": edges_out,
@@ -955,6 +962,12 @@ class AtmosTwinService:
     def simulate(self, policy: PolicyPortfolio) -> dict[str, Any]:
         return simulate_what_if(policy, ctx=self.sim_ctx)
 
+    def get_grap_alerts(self) -> dict[str, Any]:
+        """Evaluate CAQM GRAP Stage I-IV alerts across all 22 stations and 72h conformal forecasts."""
+        stations_payload = self.get_stations()
+        fc_map = {sid: self.get_forecast(sid, pollutant="pm2_5") for sid in self.station_ids}
+        return evaluate_grap_alerts(stations_payload["stations"], fc_map)
+
     def optimize(
         self,
         max_budget_inr_crore: float,
@@ -1061,6 +1074,17 @@ class AtmosTwinService:
                 f"and {sim['mobility_loss_pct']}% mobility impact."
             )
 
+        if "grap_alerts" in facts:
+            ga = facts["grap_alerts"]
+            parts.append(
+                f"\n\nCAQM GRAP Early Warning: current stage is {ga['current_grap_stage']} "
+                f"(city mean AQI {ga['city_mean_current_aqi']}), 72h expected peak is {ga['forecast_peak_grap_stage']} "
+                f"({ga['city_peak_expected_aqi']}), 90% upper-bound trigger is {ga['forecast_upper_grap_stage']} "
+                f"({ga['city_peak_upper_90_aqi']}). {ga['early_warning_count']} stations carry active/early-warning alerts "
+                f"({ga['uncertainty_escalated_count']} escalated by conformal uncertainty), exposing "
+                f"{ga['total_exposed_schools_2_5km']} schools and {ga['total_exposed_hospitals_2_5km']} hospitals."
+            )
+
         if "optimization" in facts:
             opt = facts["optimization"]
             b = opt["bundles"]
@@ -1162,6 +1186,14 @@ class AtmosTwinService:
             facts["simulation"] = {k: v for k, v in sim.items() if k != "station_impacts"}
 
         q_lower = message.lower()
+        if any(kw in q_lower for kw in ("grap", "alert", "warning", "caqm", "severe", "stage")):
+            ga = self.get_grap_alerts()
+            tool_calls.append("get_grap_alerts")
+            facts["grap_alerts"] = {
+                k: v for k, v in ga.items() if k not in ("alerts", "presets")
+            }
+            facts["grap_alerts"]["top_alerts"] = ga["alerts"][:5]
+
         if max_budget_inr_crore is not None or max_mobility_loss_pct is not None or any(
             kw in q_lower for kw in ("optim", "pareto", "budget", "bundle", "equity", "policy", "recommend")
         ):

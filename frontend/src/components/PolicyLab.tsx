@@ -11,8 +11,8 @@ import {
   YAxis,
   ZAxis,
 } from "recharts";
-import { CheckCircle2, Play, RotateCcw, Shield, Sliders, Sparkles } from "lucide-react";
-import type { OptimizeResponse, PolicyInput, SimulateResponse } from "../types";
+import { CheckCircle2, Play, RotateCcw, Shield, Sliders, Sparkles, Zap } from "lucide-react";
+import type { GrapPreset, OptimizeResponse, PolicyInput, SimulateResponse } from "../types";
 
 interface PolicyLabProps {
   policy: PolicyInput;
@@ -23,7 +23,71 @@ interface PolicyLabProps {
   optLoading: boolean;
   onRunOptimize: (maxBudget: number, maxMobility: number) => void;
   onApplyBundle: (bundle: SimulateResponse) => void;
+  grapPresets?: GrapPreset[];
 }
+
+const DEFAULT_GRAP_PRESETS: GrapPreset[] = [
+  {
+    id: "grap_stage_2",
+    label: "GRAP Stage II",
+    short_label: "GRAP II",
+    target_stage: 2,
+    summary: "DG-set curbs, higher parking fees, transit boost, and urban greening.",
+    policy: {
+      traffic_reduction_pct: 12,
+      ev_adoption_pct: 15,
+      diesel_restriction_pct: 35,
+      building_efficiency_pct: 15,
+      solar_grid_shift_pct: 15,
+      urban_trees_thousands: 50,
+    },
+  },
+  {
+    id: "grap_stage_3",
+    label: "GRAP Stage III",
+    short_label: "GRAP III",
+    target_stage: 3,
+    summary: "BS-III/IV curbs, strict diesel DG & freight bans, hybrid schools.",
+    policy: {
+      traffic_reduction_pct: 25,
+      ev_adoption_pct: 30,
+      diesel_restriction_pct: 70,
+      building_efficiency_pct: 20,
+      solar_grid_shift_pct: 25,
+      urban_trees_thousands: 100,
+    },
+  },
+  {
+    id: "grap_stage_4",
+    label: "GRAP Stage IV",
+    short_label: "GRAP IV",
+    target_stage: 4,
+    summary: "Emergency truck ban, 50% WFH, near-complete diesel restriction.",
+    policy: {
+      traffic_reduction_pct: 45,
+      ev_adoption_pct: 45,
+      diesel_restriction_pct: 95,
+      building_efficiency_pct: 30,
+      solar_grid_shift_pct: 35,
+      urban_trees_thousands: 150,
+    },
+  },
+  {
+    id: "net_zero_2035",
+    label: "Net-Zero 2035",
+    short_label: "Net-Zero 2035",
+    target_stage: 0,
+    summary: "80% EVs, 75% solar grid, deep efficiency & 500k urban trees.",
+    policy: {
+      traffic_reduction_pct: 40,
+      ev_adoption_pct: 80,
+      diesel_restriction_pct: 95,
+      building_efficiency_pct: 45,
+      solar_grid_shift_pct: 75,
+      urban_trees_thousands: 500,
+    },
+  },
+];
 
 const SLIDER_CONFIG: Array<{
   key: keyof PolicyInput;
@@ -59,9 +123,11 @@ export function PolicyLab({
   optLoading,
   onRunOptimize,
   onApplyBundle,
+  grapPresets,
 }: PolicyLabProps) {
   const [maxBudget, setMaxBudget] = useState(4500);
   const [maxMobility, setMaxMobility] = useState(20);
+  const presetsToShow = grapPresets && grapPresets.length > 0 ? grapPresets : DEFAULT_GRAP_PRESETS;
 
   const sectorChartData = useMemo(() => {
     if (!simulation) return [];
@@ -121,6 +187,33 @@ export function PolicyLab({
             >
               <RotateCcw className="h-3 w-3" /> Reset
             </button>
+          </div>
+
+          {/* 1-Click CAQM GRAP & Net-Zero Policy Presets */}
+          <div className="mb-3 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <Zap className="h-3 w-3 text-amber-400" /> Presets:
+            </span>
+            {presetsToShow.map((preset) => {
+              const cls =
+                preset.target_stage === 4
+                  ? "border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25"
+                  : preset.target_stage === 3
+                  ? "border-red-500/40 bg-red-500/15 text-red-200 hover:bg-red-500/25"
+                  : preset.target_stage === 2
+                  ? "border-orange-500/40 bg-orange-500/15 text-orange-200 hover:bg-orange-500/25"
+                  : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25";
+              return (
+                <button
+                  key={preset.id}
+                  onClick={() => onChangePolicy(preset.policy)}
+                  title={preset.summary}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${cls}`}
+                >
+                  {preset.short_label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -249,6 +342,33 @@ export function PolicyLab({
               <Play className="h-3.5 w-3.5" />
               {optLoading ? "Optimizing…" : "Run NSGA-II Optimizer"}
             </button>
+          </div>
+
+          {/* 1-Click CAQM GRAP & Net-Zero Policy Presets */}
+          <div className="mb-3 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <Zap className="h-3 w-3 text-amber-400" /> Presets:
+            </span>
+            {presetsToShow.map((preset) => {
+              const cls =
+                preset.target_stage === 4
+                  ? "border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25"
+                  : preset.target_stage === 3
+                  ? "border-red-500/40 bg-red-500/15 text-red-200 hover:bg-red-500/25"
+                  : preset.target_stage === 2
+                  ? "border-orange-500/40 bg-orange-500/15 text-orange-200 hover:bg-orange-500/25"
+                  : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25";
+              return (
+                <button
+                  key={preset.id}
+                  onClick={() => onChangePolicy(preset.policy)}
+                  title={preset.summary}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${cls}`}
+                >
+                  {preset.short_label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
