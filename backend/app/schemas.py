@@ -138,6 +138,29 @@ class GrapAlertsResponse(BaseModel):
     presets: list[dict[str, Any]]
 
 
+class CounterfactualEpisodesResponse(BaseModel):
+    episodes: list[dict[str, Any]]
+
+
+class CounterfactualReplayRequest(BaseModel):
+    episode_start_ts: str
+    hours: int = Field(72, ge=12, le=168)
+    policy: PolicyInput = Field(default_factory=PolicyInput)
+    station_id: str = Field(default="DL_ANAND_VIHAR")
+
+
+class CounterfactualReplayResponse(BaseModel):
+    episode_start_ts: str
+    episode_end_ts: str
+    hours: int
+    station_id: str
+    station_name: str
+    policy: dict[str, float]
+    summary: dict[str, Any]
+    hourly_series: list[dict[str, Any]]
+    frames: list[dict[str, Any]]
+
+
 class ChatResponse(BaseModel):
     reply: str
     provider: str

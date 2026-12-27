@@ -200,3 +200,44 @@ def test_grap_stage_thresholds_and_uncertainty_escalation() -> None:
     assert al["schools_within_2_5km"] == 12
     assert al["hospitals_within_2_5km"] == 4
     assert len(res["presets"]) == 4
+
+
+def test_counterfactual_replay_zero_exact_and_monotonic() -> None:
+    from ml.optimization.counterfactual_replay import detect_historical_episodes, run_counterfactual_replay
+
+    episodes = detect_historical_episodes(hours=72)
+    assert len(episodes) >= 2
+    ep = episodes[0]
+
+    # Zero policy -> exact observed historical match
+    zero_rep = run_counterfactual_replay(
+        episode_start_ts=ep["start_ts"],
+        hours=72,
+        policy=PolicyPortfolio(),
+        station_id="DL_ANAND_VIHAR",
+    )
+    for pt in zero_rep["hourly_series"]:
+        assert np.isclose(pt["city_counterfactual_pm25"], pt["city_observed_pm25"], atol=1e-4)
+        assert np.isclose(pt["station_counterfactual_pm25"], pt["station_observed_pm25"], atol=1e-4)
+    assert zero_rep["summary"]["avoided_severe_hours"] == 0
+    assert zero_rep["summary"]["peak_reduction_pm25"] == 0.0
+
+    # Moderate vs Strong policy -> monotonically lower PM2.5, never negative, avoided_severe_hours >= 0
+    mod_pol = PolicyPortfolio(traffic_reduction_pct=15.0, ev_adoption_pct=20.0, diesel_restriction_pct=40.0)
+    hi_pol = PolicyPortfolio(
+        traffic_reduction_pct=45.0,
+        ev_adoption_pct=70.0,
+        diesel_restriction_pct=95.0,
+        building_efficiency_pct=35.0,
+        solar_grid_shift_pct=60.0,
+        urban_trees_thousands=400.0,
+    )
+    mod_rep = run_counterfactual_replay(ep["start_ts"], hours=72, policy=mod_pol, station_id="DL_ANAND_VIHAR")
+    hi_rep = run_counterfactual_replay(ep["start_ts"], hours=72, policy=hi_pol, station_id="DL_ANAND_VIHAR")
+
+    assert mod_rep["summary"]["counterfactual_mean_pm25"] < zero_rep["summary"]["observed_mean_pm25"]
+    assert hi_rep["summary"]["counterfactual_mean_pm25"] < mod_rep["summary"]["counterfactual_mean_pm25"]
+    assert hi_rep["summary"]["avoided_severe_hours"] >= 0
+    for pt in hi_rep["hourly_series"]:
+        assert pt["city_counterfactual_pm25"] >= 0.0
+        assert pt["station_counterfactual_pm25"] >= 0.0

@@ -8,6 +8,7 @@ import type {
   BoundaryFeatureProperties,
   BuildingFeatureProperties,
   CityGeometryResponse,
+  CounterfactualReplayFrame,
   GreenZoneFeature,
   RoadFeatureProperties,
   SimulateResponse,
@@ -27,6 +28,7 @@ interface DelhiMapProps {
   vegetation?: VegetationResponse | null;
   uhi?: UhiResponse | null;
   cityGeometry?: CityGeometryResponse | null;
+  replayFrame?: CounterfactualReplayFrame | null;
 }
 
 interface ViewState {
@@ -96,6 +98,7 @@ export function DelhiMap({
   vegetation,
   uhi,
   cityGeometry,
+  replayFrame,
 }: DelhiMapProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -200,22 +203,52 @@ export function DelhiMap({
     return m;
   }, [stations]);
 
+  const replayLookup = useMemo(() => {
+    const map = new Map<
+      string,
+      { observed_pm25: number; counterfactual_pm25: number; pm25_delta: number; wind_speed_10m: number; wind_direction_10m: number }
+    >();
+    if (replayFrame?.stations) {
+      for (const st of replayFrame.stations) {
+        map.set(st.station_id, {
+          observed_pm25: st.observed_pm25,
+          counterfactual_pm25: st.counterfactual_pm25,
+          pm25_delta: st.pm25_delta,
+          wind_speed_10m: st.wind_speed_10m,
+          wind_direction_10m: st.wind_direction_10m,
+        });
+      }
+    }
+    return map;
+  }, [replayFrame]);
+
   const activeWindArcs = useMemo(() => {
     return windEdges
-      .filter((e) => e.wind_edge_weight >= 0.08 && stationMap.has(e.source_id) && stationMap.has(e.target_id))
+      .filter((e) => stationMap.has(e.source_id) && stationMap.has(e.target_id))
       .map((e) => {
         const src = stationMap.get(e.source_id)!;
         const tgt = stationMap.get(e.target_id)!;
+        const repSrc = replayLookup.get(e.source_id);
+        let effWeight = e.wind_edge_weight;
+        if (repSrc) {
+          const windToward = (repSrc.wind_direction_10m + 180) % 360;
+          const align = Math.max(0, Math.cos(((e.bearing_deg - windToward) * Math.PI) / 180));
+          effWeight = e.spatial_decay * (0.25 + 0.75 * align * Math.tanh(repSrc.wind_speed_10m / 8));
+        }
         return {
           ...e,
+          wind_edge_weight: effWeight,
           sourcePosition: [src.longitude, src.latitude] as [number, number],
           targetPosition: [tgt.longitude, tgt.latitude] as [number, number],
-          sourcePm: src.latest_pm25 ?? 60,
+          sourcePm: repSrc ? (showSimulatedOverlay ? repSrc.counterfactual_pm25 : repSrc.observed_pm25) : (src.latest_pm25 ?? 60),
         };
-      });
-  }, [windEdges, stationMap]);
+      })
+      .filter((e) => e.wind_edge_weight >= 0.08);
+  }, [windEdges, stationMap, replayLookup, showSimulatedOverlay]);
 
   const getStationDisplayPm = (s: Station) => {
+    const rep = replayLookup.get(s.station_id);
+    if (rep) return showSimulatedOverlay ? rep.counterfactual_pm25 : rep.observed_pm25;
     const sim = showSimulatedOverlay ? simLookup.get(s.station_id) : undefined;
     return sim ? sim.simulated_pm25 : (s.latest_pm25 ?? 60);
   };
@@ -444,8 +477,8 @@ export function DelhiMap({
           }
         },
         updateTriggers: {
-          getElevation: [selectedStationId, simLookup, showSimulatedOverlay],
-          getFillColor: [selectedStationId, simLookup, showSimulatedOverlay],
+          getElevation: [selectedStationId, simLookup, replayLookup, showSimulatedOverlay],
+          getFillColor: [selectedStationId, simLookup, replayLookup, showSimulatedOverlay],
         },
       }),
 
@@ -497,6 +530,11 @@ export function DelhiMap({
 
       {/* Layer Controls Overlay */}
       <div className="pointer-events-auto absolute top-3 left-3 z-10 flex flex-col gap-1.5 rounded-xl border border-slate-700/70 bg-slate-950/85 p-2.5 backdrop-blur-md">
+        {replayFrame && (
+          <div className="mb-0.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2 py-1 font-mono text-[10px] font-semibold text-cyan-200">
+            REPLAY +{replayFrame.hour_index}h · {replayFrame.timestamp.slice(5, 16)}
+          </div>
+        )}
         <div className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
           <Layers className="h-3.5 w-3.5 text-cyan-400" />
           2.5D Digital Twin Layers

@@ -12,6 +12,9 @@ from backend.app.schemas import (
     ChatRequest,
     ChatResponse,
     CityGeometryResponse,
+    CounterfactualEpisodesResponse,
+    CounterfactualReplayRequest,
+    CounterfactualReplayResponse,
     ExplainResponse,
     ForecastResponse,
     GrapAlertsResponse,
@@ -88,6 +91,22 @@ def city_geometry(request: Request, include_buildings: bool = True) -> dict:
 @app.get("/alerts/grap", response_model=GrapAlertsResponse)
 def grap_alerts(request: Request) -> dict:
     return _svc(request).get_grap_alerts()
+
+
+@app.get("/counterfactual/episodes", response_model=CounterfactualEpisodesResponse)
+def counterfactual_episodes(request: Request, hours: int = 72) -> dict:
+    return _svc(request).get_counterfactual_episodes(hours=hours)
+
+
+@app.post("/counterfactual/replay", response_model=CounterfactualReplayResponse)
+def counterfactual_replay(payload: CounterfactualReplayRequest, request: Request) -> dict:
+    pol = PolicyPortfolio(**payload.policy.model_dump())
+    return _svc(request).run_counterfactual(
+        episode_start_ts=payload.episode_start_ts,
+        hours=payload.hours,
+        policy=pol,
+        station_id=payload.station_id,
+    )
 
 
 PollutantParam = Literal["pm2_5", "pm10", "nitrogen_dioxide", "ozone", "sulphur_dioxide", "cpcb_aqi"]

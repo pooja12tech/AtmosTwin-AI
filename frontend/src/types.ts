@@ -452,6 +452,82 @@ export interface GrapAlertsResponse {
   presets: GrapPreset[];
 }
 
+export interface CounterfactualEpisode {
+  episode_id: string;
+  title: string;
+  tag: string;
+  start_ts: string;
+  end_ts: string;
+  hours: number;
+  city_mean_pm25: number;
+  city_peak_pm25: number;
+  peak_station_id: string;
+  peak_station_name: string;
+  peak_station_pm25: number;
+  mean_wind_speed_10m: number;
+  mean_blh: number;
+  severe_hours: number;
+  poor_or_worse_hours: number;
+}
+
+export interface CounterfactualHourlyPoint {
+  hour_index: number;
+  label: string;
+  timestamp: string;
+  city_observed_pm25: number;
+  city_counterfactual_pm25: number;
+  city_delta_pm25: number;
+  station_observed_pm25: number;
+  station_counterfactual_pm25: number;
+  station_delta_pm25: number;
+  wind_speed_10m: number;
+  wind_direction_10m: number;
+  boundary_layer_height: number;
+  ventilation_index: number;
+}
+
+export interface ReplayStationFrame {
+  station_id: string;
+  observed_pm25: number;
+  counterfactual_pm25: number;
+  pm25_delta: number;
+  wind_speed_10m: number;
+  wind_direction_10m: number;
+}
+
+export interface CounterfactualReplayFrame {
+  hour_index: number;
+  timestamp: string;
+  wind_speed_10m: number;
+  boundary_layer_height: number;
+  stations: ReplayStationFrame[];
+}
+
+export interface CounterfactualReplayResponse {
+  episode_start_ts: string;
+  episode_end_ts: string;
+  hours: number;
+  station_id: string;
+  station_name: string;
+  policy: PolicyInput;
+  summary: {
+    observed_peak_pm25: number;
+    counterfactual_peak_pm25: number;
+    peak_reduction_pm25: number;
+    station_observed_peak_pm25: number;
+    station_counterfactual_peak_pm25: number;
+    observed_mean_pm25: number;
+    counterfactual_mean_pm25: number;
+    avoided_severe_hours: number;
+    station_avoided_severe_hours: number;
+    avoided_poor_hours: number;
+    equity_exposure_reduction_pct: number;
+    cumulative_co2e_avoided_tonnes: number;
+  };
+  hourly_series: CounterfactualHourlyPoint[];
+  frames: CounterfactualReplayFrame[];
+}
+
 export interface ChatResponse {
   reply: string;
   provider: string;

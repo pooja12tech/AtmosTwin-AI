@@ -254,6 +254,41 @@ def test_chat_endpoint_grounded(client: TestClient) -> None:
     assert "grap_alerts" in data["grounded_facts"]
 
 
+def test_counterfactual_episodes_and_replay_endpoints(client: TestClient) -> None:
+    ep_resp = client.get("/counterfactual/episodes")
+    assert ep_resp.status_code == 200
+    episodes = ep_resp.json()["episodes"]
+    assert len(episodes) >= 2
+    ep = episodes[0]
+    for key in ("episode_id", "title", "start_ts", "end_ts", "city_peak_pm25", "mean_wind_speed_10m", "mean_blh"):
+        assert key in ep
+
+    replay_resp = client.post(
+        "/counterfactual/replay",
+        json={
+            "episode_start_ts": ep["start_ts"],
+            "hours": 72,
+            "station_id": "DL_ANAND_VIHAR",
+            "policy": {
+                "traffic_reduction_pct": 35.0,
+                "ev_adoption_pct": 40.0,
+                "diesel_restriction_pct": 80.0,
+                "building_efficiency_pct": 25.0,
+                "solar_grid_shift_pct": 30.0,
+                "urban_trees_thousands": 150.0,
+            },
+        },
+    )
+    assert replay_resp.status_code == 200
+    data = replay_resp.json()
+    assert len(data["hourly_series"]) == 72
+    assert len(data["frames"]) == 72
+    assert len(data["frames"][0]["stations"]) == 22
+    assert data["summary"]["counterfactual_peak_pm25"] < data["summary"]["observed_peak_pm25"]
+    assert data["summary"]["avoided_severe_hours"] >= 0
+    assert data["summary"]["cumulative_co2e_avoided_tonnes"] > 0
+
+
 def test_refresh_data_endpoint(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     # Use existing processed tables as mock Open-Meteo payload so test is deterministic & fast
     import backend.app.services as svc_mod

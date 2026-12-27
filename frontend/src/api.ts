@@ -1,6 +1,8 @@
 import type {
   ChatResponse,
   CityGeometryResponse,
+  CounterfactualEpisode,
+  CounterfactualReplayResponse,
   ExplainResponse,
   ForecastResponse,
   GrapAlertsResponse,
@@ -35,6 +37,18 @@ export const api = {
   getCityGeometry: (includeBuildings = true) =>
     requestJson<CityGeometryResponse>(`/city/geometry?include_buildings=${includeBuildings}`),
   getGrapAlerts: () => requestJson<GrapAlertsResponse>("/alerts/grap"),
+  getCounterfactualEpisodes: (hours = 72) =>
+    requestJson<{ episodes: CounterfactualEpisode[] }>(`/counterfactual/episodes?hours=${hours}`),
+  runCounterfactualReplay: (payload: {
+    episode_start_ts: string;
+    hours?: number;
+    policy: PolicyInput;
+    station_id: string;
+  }) =>
+    requestJson<CounterfactualReplayResponse>("/counterfactual/replay", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   getForecast: (stationId: string, pollutant: PollutantKey = "pm2_5") =>
     requestJson<ForecastResponse>(
       `/forecast/${encodeURIComponent(stationId)}?pollutant=${encodeURIComponent(pollutant)}`

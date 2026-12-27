@@ -47,6 +47,7 @@ from ml.models.multi_pollutant import (
 )
 from ml.models.stgnn import DECODER_HORIZONS, STGNNArtifacts, WindAwareSTGNN, predict_stgnn_for_origins
 from ml.optimization.carbon_inventory import compute_sectoral_co2e
+from ml.optimization.counterfactual_replay import detect_historical_episodes, run_counterfactual_replay
 from ml.optimization.grap_alerts import classify_grap_stage, evaluate_grap_alerts
 from ml.optimization.policy_optimizer import optimize_policy_portfolios
 from ml.optimization.what_if_simulator import PolicyPortfolio, SimulationContext, load_simulation_context, simulate_what_if
@@ -967,6 +968,31 @@ class AtmosTwinService:
         stations_payload = self.get_stations()
         fc_map = {sid: self.get_forecast(sid, pollutant="pm2_5") for sid in self.station_ids}
         return evaluate_grap_alerts(stations_payload["stations"], fc_map)
+
+    def get_counterfactual_episodes(self, hours: int = 72) -> dict[str, Any]:
+        episodes = detect_historical_episodes(
+            hours=hours,
+            env_df=self.env_df,
+            stations_df=self.stations_df,
+        )
+        return {"episodes": episodes}
+
+    def run_counterfactual(
+        self,
+        episode_start_ts: str,
+        hours: int = 72,
+        policy: PolicyPortfolio | None = None,
+        station_id: str = "DL_ANAND_VIHAR",
+    ) -> dict[str, Any]:
+        return run_counterfactual_replay(
+            episode_start_ts=episode_start_ts,
+            hours=hours,
+            policy=policy,
+            station_id=station_id,
+            env_df=self.env_df,
+            stations_df=self.stations_df,
+            edges_df=self.edges_df,
+        )
 
     def optimize(
         self,

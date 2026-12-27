@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, BarChart3, Bot, Globe2, RefreshCw, Sliders, Wind } from "lucide-react";
+import { AlertTriangle, BarChart3, Bot, Clock, Globe2, RefreshCw, Sliders, Wind } from "lucide-react";
 import { api } from "./api";
 import { BenchmarksView } from "./components/BenchmarksView";
 import { ChatDrawer } from "./components/ChatDrawer";
+import { CounterfactualReplay } from "./components/CounterfactualReplay";
 import { DelhiMap } from "./components/DelhiMap";
 import { ForecastXaiDrawer } from "./components/ForecastXaiDrawer";
 import { GrapAlertsModal } from "./components/GrapAlertsModal";
 import { PolicyLab, ZERO_POLICY } from "./components/PolicyLab";
 import type {
   CityGeometryResponse,
+  CounterfactualEpisode,
+  CounterfactualReplayResponse,
   ExplainResponse,
   ForecastResponse,
   GrapAlertsResponse,
@@ -22,7 +25,7 @@ import type {
   VegetationResponse,
 } from "./types";
 
-type ActiveTab = "map" | "policy" | "benchmarks";
+type ActiveTab = "map" | "policy" | "replay" | "benchmarks";
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("map");
@@ -34,6 +37,13 @@ export function App() {
   const [uhiData, setUhiData] = useState<UhiResponse | null>(null);
   const [cityGeometry, setCityGeometry] = useState<CityGeometryResponse | null>(null);
   const [grapAlerts, setGrapAlerts] = useState<GrapAlertsResponse | null>(null);
+  const [episodes, setEpisodes] = useState<CounterfactualEpisode[]>([]);
+  const [selectedEpisode, setSelectedEpisode] = useState<CounterfactualEpisode | null>(null);
+  const [replay, setReplay] = useState<CounterfactualReplayResponse | null>(null);
+  const [replayLoading, setReplayLoading] = useState(false);
+  const [replayHourIdx, setReplayHourIdx] = useState(0);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [syncReplayToMap, setSyncReplayToMap] = useState(false);
   const [selectedStationId, setSelectedStationId] = useState<string>("DL_ANAND_VIHAR");
   const [selectedPollutant, setSelectedPollutant] = useState<PollutantKey>("pm2_5");
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
@@ -58,18 +68,23 @@ export function App() {
 
   const loadStations = useCallback(async () => {
     try {
-      const [data, veg, uhi, geom, grap] = await Promise.all([
+      const [data, veg, uhi, geom, grap, eps] = await Promise.all([
         api.getStations(),
         api.getVegetation().catch(() => null),
         api.getUhi().catch(() => null),
         api.getCityGeometry(true).catch(() => null),
         api.getGrapAlerts().catch(() => null),
+        api.getCounterfactualEpisodes(72).catch(() => null),
       ]);
       setStationsData(data);
       if (veg) setVegetationData(veg);
       if (uhi) setUhiData(uhi);
       if (geom) setCityGeometry(geom);
       if (grap) setGrapAlerts(grap);
+      if (eps && eps.episodes.length > 0) {
+        setEpisodes(eps.episodes);
+        setSelectedEpisode((prev) => prev ?? eps.episodes[0]);
+      }
       setErrorMsg(null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -130,6 +145,31 @@ export function App() {
     }, 160);
     return () => clearTimeout(timer);
   }, [policy]);
+
+  useEffect(() => {
+    if (!selectedEpisode) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setReplayLoading(true);
+      try {
+        const res = await api.runCounterfactualReplay({
+          episode_start_ts: selectedEpisode.start_ts,
+          hours: 72,
+          policy,
+          station_id: selectedStationId,
+        });
+        if (!cancelled) setReplay(res);
+      } catch (err) {
+        if (!cancelled) setErrorMsg(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (!cancelled) setReplayLoading(false);
+      }
+    }, 180);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [selectedEpisode, policy, selectedStationId]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -231,6 +271,14 @@ export function App() {
               <Sliders className="h-3.5 w-3.5" /> Policy & NSGA-II Lab
             </button>
             <button
+              onClick={() => setActiveTab("replay")}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                activeTab === "replay" ? "bg-cyan-500/20 text-cyan-300" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5" /> Time-Travel
+            </button>
+            <button
               onClick={() => setActiveTab("benchmarks")}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
                 activeTab === "benchmarks" ? "bg-emerald-500/20 text-emerald-300" : "text-slate-400 hover:text-slate-200"
@@ -296,6 +344,7 @@ export function App() {
                 vegetation={vegetationData}
                 uhi={uhiData}
                 cityGeometry={cityGeometry}
+                replayFrame={syncReplayToMap && replay ? replay.frames[Math.min(replayHourIdx, replay.frames.length - 1)] : null}
               />
             </div>
             <div className="h-[46vh] lg:col-span-5 lg:h-full">
@@ -324,6 +373,33 @@ export function App() {
             onRunOptimize={runOptimize}
             onApplyBundle={handleApplyBundle}
             grapPresets={grapAlerts?.presets}
+          />
+        )}
+
+        {activeTab === "replay" && (
+          <CounterfactualReplay
+            stations={stationsData?.stations || []}
+            selectedStationId={selectedStationId}
+            onSelectStation={setSelectedStationId}
+            episodes={episodes}
+            selectedEpisodeId={selectedEpisode?.episode_id || ""}
+            onSelectEpisode={(ep) => {
+              setSelectedEpisode(ep);
+              setReplayHourIdx(0);
+              setReplayPlaying(false);
+            }}
+            activePolicy={policy}
+            onSelectPolicy={setPolicy}
+            grapPresets={grapAlerts?.presets || []}
+            replay={replay}
+            loading={replayLoading}
+            hourIndex={replayHourIdx}
+            onChangeHourIndex={setReplayHourIdx}
+            isPlaying={replayPlaying}
+            onTogglePlaying={() => setReplayPlaying((v) => !v)}
+            syncToMap={syncReplayToMap}
+            onToggleSyncToMap={() => setSyncReplayToMap((v) => !v)}
+            onOpenMapView={() => setActiveTab("map")}
           />
         )}
 
