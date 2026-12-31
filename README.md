@@ -21,23 +21,37 @@ AtmosTwin AI models Delhi's **22 air quality monitoring hubs** as a dynamic wind
 
 ---
 
-## Core Architecture
+## Core Architecture (11 Integrated Modules)
 
-1. **Dynamic Data & Wind-Directed Spatial Graph (`ml/pipelines/`)**
-   - Ingests hourly Open-Meteo air quality ($\text{PM}_{2.5}, \text{PM}_{10}, \text{NO}_2, \text{SO}_2, \text{CO}, \text{O}_3$) & meteorology (wind vectors, boundary layer height, temperature, RH, pressure) plus optional OpenAQ v3 ground readings across 22 Delhi hubs (`194,304` hourly rows spanning 12 months in `data/processed/atmostwin.duckdb`).
-   - Builds `300` directed spatial edges weighted by Gaussian distance decay and wind-vector alignment (`wind_u`, `wind_v`).
-   - Computes an Environmental Equity Weight (`equity_weight` in `[0.3820, 1.0000]`) from ward population density and OpenStreetMap school/hospital counts within `2.5 km`.
-2. **Multi-Horizon Forecasting, Conformal Uncertainty & SHAP (`ml/models/`, `ml/evaluation/`)**
-   - **Persistence Baseline**, **LightGBM Quantile (`+24h/+48h/+72h`) + CQR**, **PyTorch Wind-Aware ST-GNN**, and **Hybrid Stacked Ensemble (LightGBM + Wind-Aware ST-GNN)** with **Causal ACI** 90% conformal calibration.
-   - Strict chronological split with 72-hour embargo gaps (`6,116` train / `1,189` calibration / `1,189` test origins across all 4 Delhi seasons).
-   - Global & station-level `shap.TreeExplainer` attributions saved to `data/processed/shap_summary.json`.
-3. **Carbon Twin, What-If Simulator & NSGA-II Optimizer (`ml/optimization/`)**
-   - Calibrated Delhi sectoral $\text{CO}_2\text{e}$ inventory (Transportation, Power/Buildings, Industry) using ARAI, CEA (`0.716 kg CO2e/kWh`), and IPCC factors—strictly separated from $\text{PM}_{2.5}$ dispersion.
-   - 6-lever What-If simulator with wind-directed upwind spillover and regional NCR background preservation.
-   - `pymoo` NSGA-II constrained optimizer minimizing $\text{CO}_2\text{e}$, `equity_weighted_pm25`, and annual INR cost under budget and mobility-loss caps, returning `Low-Cost`, `Balanced`, and `Max-Equity` bundles.
-4. **FastAPI Backend & 2.5D Digital Twin UI (`backend/`, `frontend/`)**
-   - FastAPI server exposing `/health`, `/stations`, `/forecast/{station_id}`, `/explain/{station_id}`, `/simulate`, `/optimize`, `/refresh-data`, and tool-grounded `/chat` (Gemini/Groq via `.env` with deterministic zero-hallucination fallback).
-   - React + TypeScript + Vite + Tailwind CSS + MapLibre GL + Deck.gl 2.5D interactive map, Recharts 72h uncertainty & SHAP charts, Policy Lab, and Benchmarks dashboard.
+1. **Dynamic Data, OpenAQ v3 Live Blending & Wind-Directed Spatial Graph (`ml/pipelines/`)**
+   - Ingests 12 months of hourly Open-Meteo air quality (CAMS: PM2.5, PM10, NO₂, SO₂, CO, O₃) & ERA5 archive meteorology (incl. boundary layer height, wind vectors, temperature, RH, pressure) across 22 Delhi hubs (`194,304` hourly rows, `15.76 MB` in `data/processed/atmostwin.duckdb`).
+   - Optionally blends live **OpenAQ v3** ground-station readings within `6 km` (`0.70 * ground + 0.30 * CAMS`) when `OPENAQ_API_KEY` is configured (`openaq_blend.py`), surfacing `openaq_matched_hubs` and `data_source_summary`.
+   - Builds `300` directed spatial edges weighted by Gaussian distance decay and wind-vector alignment, plus ward `equity_weight` (`[0.3820, 1.0000]`) from population density and OSM school/hospital counts within `2.5 km`.
+2. **Offline City Geometry, 3D Buildings & Arterial Road Traffic (`ml/pipelines/build_city_geometry.py`)**
+   - Simplified Delhi NCT outer boundary & districts (`14` features), arterial road traffic corridors (`2,304` segments tagged with `traffic_load` easing dynamically under policy cuts), and extruded 3D buildings (`1,746` polygons) around dense hubs.
+3. **Satellite Vegetation (NDVI) & Urban Heat Island / LST Layers (`ml/pipelines/`)**
+   - OpenStreetMap green-cover polygons (`4,769` analyzed, `646` exported, `38` key lungs incl. Central Ridge, Sanjay Van, Asola, Yamuna floodplains) with calibrated station `ndvi_score` & `green_cover_pct`.
+   - Live Open-Meteo daytime LST/UHI grid (`576` IDW points, empirical NDVI–UHI Pearson `r = -0.897`), heat-risk tiers, and simulated tree/building/traffic UHI cooling (`uhi_cooling_c`).
+4. **Multi-Horizon Hybrid Forecasting, Causal ACI & Multi-Pollutant AQI (`ml/models/`, `ml/evaluation/`)**
+   - Strict chronological split with 72-hour embargo (`6,116` train / `1,189` calibration / `1,189` test origins across all 4 Delhi seasons).
+   - **Hybrid Stacked Ensemble (LightGBM + residual-skip Wind-Aware ST-GNN)** with validation-learned per-horizon weights and **Causal Adaptive Conformal Inference (ACI)** 90% uncertainty bands.
+   - Residual-delta LightGBM + Split Conformal multi-pollutant suite for **PM10, NO₂, O₃, SO₂**, plus authentic max-sub-index **Indian CPCB Composite AQI** with dominant-pollutant reporting.
+5. **Explainable AI (`ml/models/explain.py`)**
+   - Global & station-level `shap.TreeExplainer` attributions (`data/processed/shap_summary.json`) plus ranked upwind wind-graph contributors.
+6. **Carbon Twin, What-If Simulator & NSGA-II Optimizer (`ml/optimization/`)**
+   - Calibrated Delhi sectoral CO₂e inventory (Transport, Power/Buildings, Industry) using ARAI, CEA (`0.716 kg CO2e/kWh`), and IPCC factors—strictly separated from PM2.5 dispersion.
+   - 6-lever What-If simulator (with NDVI gain & UHI cooling) and `pymoo` NSGA-II constrained optimizer returning `Low-Cost`, `Balanced`, and `Max-Equity` Pareto bundles.
+7. **Automated CAQM GRAP Early-Warning Alerts & Presets (`ml/optimization/grap_alerts.py`)**
+   - Scans all 22 stations' current AQI and 72h conformal upper bounds (`upper_90`) against official GRAP Stage I–IV thresholds, with 1-click `GRAP II`, `GRAP III`, `GRAP IV`, and `Net-Zero 2035` presets.
+8. **Counterfactual "Time-Travel" Historical Smog Replay (`ml/optimization/counterfactual_replay.py`)**
+   - Replays notable 72h Delhi smog episodes using actual historical wind/BLH meteorology and accumulation dynamics, computing avoided severe/poor hours and syncing playback directly to the 2.5D map.
+9. **Historical Trend & Meteorology Explorer (`GET /history/trends`)**
+   - Fast DuckDB SQL analytics over 7/30/90-day daily or hourly windows: dual-axis PM2.5 vs. meteorology charts, 24h diurnal inversion profile, zone breakdown, CPCB AQI distribution, and Pearson correlations.
+10. **Public-Health Impact Estimator & Downloadable Policy Brief (`health_impact.py`, `report_generator.py`)**
+    - Estimates residents moved to cleaner AQI tiers, schools/hospitals ≤ 200 AQI, equity benefit ratio, clean-air person-days gained, and a transparent WHO concentration-response proxy (`RR = 1.012 / 10 µg/m³`), with 1-click **HTML Print-to-PDF**, **Markdown**, and **JSON** export (`POST /reports/policy-brief`).
+11. **Multi-Turn Tool-Grounded AI Assistant & Cloud-Ready Stack (`backend/`, `frontend/`)**
+    - FastAPI backend exposing all 16+ REST endpoints and multi-turn `/chat` (`history` + automatic intent routing across forecasts, SHAP, GRAP, trends, simulation/health, and NSGA-II optimization; Gemini/Groq via `.env` with deterministic zero-hallucination fallback).
+    - React + TypeScript + Vite + Tailwind + MapLibre GL + Deck.gl 2.5D UI across 5 tabs (`2.5D Map & XAI`, `Policy & NSGA-II Lab`, `Time-Travel`, `Trends`, `Benchmarks`).
 
 ---
 
@@ -50,6 +64,8 @@ AtmosTwin AI models Delhi's **22 air quality monitoring hubs** as a dynamic wind
 | LightGBM Quantile + CQR | Mean (24–72h) | 43.48 | 31.96 | 0.558 | 84.9% | 124.6 | 222.6 |
 | **Hybrid Ensemble (LightGBM + ST-GNN)** | **Mean (24–72h)** | **43.26** | **31.69** | **0.562** | **87.0%** | **125.6** | **203.8** |
 | **Hybrid Ensemble (LightGBM + ST-GNN)** | **+24h** | **39.76** | **29.37** | **0.632** | **87.6%** | **112.8** | **177.1** |
+| Hybrid Ensemble (LightGBM + ST-GNN) | +48h | 44.44 | 33.01 | 0.540 | 86.1% | 129.4 | 208.1 |
+| Hybrid Ensemble (LightGBM + ST-GNN) | +72h | 45.58 | 32.70 | 0.513 | 87.4% | 134.7 | 226.1 |
 
 ### Visual Results & Thesis Figures (`docs/figures/`)
 
