@@ -26,6 +26,7 @@ from ml.optimization.carbon_inventory import (
     FLEET_SHARES,
     compute_sectoral_co2e,
 )
+from ml.optimization.health_impact import compute_health_equity_impact
 from ml.pipelines.fetch_delhi_data import compute_indian_aqi_pm25
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -371,6 +372,11 @@ def simulate_what_if(
             }
         )
 
+    health_equity_impact = compute_health_equity_impact(
+        station_impacts=station_impacts,
+        pop_densities=ctx.stations_df["pop_density_per_km2"].to_numpy(dtype=float),
+    )
+
     return {
         "policy": pol.to_dict(),
         "baseline_co2e": base_co2e.to_dict(),
@@ -397,5 +403,6 @@ def simulate_what_if(
         "uhi_cooling_c": round(uhi_cooling_mean, 3),
         "annual_cost_inr_crore": round(cost_inr, 2),
         "mobility_loss_pct": round(mob_loss, 2),
+        "health_equity_impact": health_equity_impact,
         "station_impacts": station_impacts,
     }

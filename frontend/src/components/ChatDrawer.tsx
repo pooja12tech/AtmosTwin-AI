@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bot, Send, Sparkles, X } from "lucide-react";
+import { Bot, Send, Sparkles, Trash2, X } from "lucide-react";
 import { api } from "../api";
 import type { PolicyInput } from "../types";
 
@@ -19,28 +19,35 @@ interface ChatDrawerProps {
 
 const STARTER_PROMPTS = [
   "Why is PM2.5 at its current level here and what are the +24h SHAP drivers?",
-  "Recommend an equity-aware policy bundle within a ₹4500 Cr budget.",
-  "How does my active What-If policy impact CO2e vs equity-weighted PM2.5?",
+  "What CAQM GRAP alert stage is active and how many schools are exposed?",
+  "Summarize the 30-day trend correlations with BLH and wind speed.",
+  "Recommend an equity-aware policy bundle and health impact within ₹4500 Cr.",
 ];
 
+const INITIAL_GREETING: ChatMessage = {
+  role: "assistant",
+  content:
+    "I am AtmosTwin AI's multi-turn tool-grounded assistant. Ask follow-up questions across 72h forecasts, SHAP drivers, GRAP alerts, historical trends, health-impact estimates, or NSGA-II equity bundles — try asking 'What about Mundka?' next!",
+  provider: "grounded_ready",
+  tools: [],
+};
+
 export function ChatDrawer({ open, onClose, selectedStationId, activePolicy }: ChatDrawerProps) {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: "assistant",
-      content:
-        "I am AtmosTwin AI's tool-grounded policy assistant. Ask about station 72h forecasts, SHAP drivers, upwind wind-graph transport, CO2e inventory, or NSGA-II equity policy bundles.",
-      provider: "grounded_ready",
-      tools: [],
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_GREETING]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
 
   if (!open) return null;
 
+  const userTurns = messages.filter((m) => m.role === "user").length;
+
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
+    const historyPayload = messages
+      .filter((m) => m.provider !== "grounded_ready")
+      .slice(-12)
+      .map((m) => ({ role: m.role, content: m.content }));
     setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
     setInput("");
     setSending(true);
@@ -51,6 +58,7 @@ export function ChatDrawer({ open, onClose, selectedStationId, activePolicy }: C
         policy: activePolicy,
         max_budget_inr_crore: 4500,
         max_mobility_loss_pct: 20,
+        history: historyPayload,
       });
       setMessages((prev) => [
         ...prev,
@@ -81,16 +89,30 @@ export function ChatDrawer({ open, onClose, selectedStationId, activePolicy }: C
           <Bot className="h-5 w-5 text-emerald-400" />
           <div>
             <h3 className="text-sm font-bold text-white">Grounded AI Reasoning Assistant</h3>
-            <p className="text-[11px] text-slate-400">Station context: {selectedStationId}</p>
+            <p className="text-[11px] text-slate-400">
+              Station: {selectedStationId} · {userTurns} {userTurns === 1 ? "turn" : "turns"}
+            </p>
           </div>
         </div>
-        <button
-          onClick={onClose}
-          aria-label="Close AI chat"
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {userTurns > 0 && (
+            <button
+              onClick={() => setMessages([INITIAL_GREETING])}
+              aria-label="Clear chat history"
+              title="Clear conversation"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-amber-300"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            aria-label="Close AI chat"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {/* Starter Prompts */}

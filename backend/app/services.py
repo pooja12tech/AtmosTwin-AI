@@ -51,6 +51,7 @@ from ml.optimization.carbon_inventory import compute_sectoral_co2e
 from ml.optimization.counterfactual_replay import detect_historical_episodes, run_counterfactual_replay
 from ml.optimization.grap_alerts import classify_grap_stage, evaluate_grap_alerts
 from ml.optimization.policy_optimizer import optimize_policy_portfolios
+from ml.optimization.report_generator import build_policy_brief_payload, render_policy_brief
 from ml.optimization.what_if_simulator import PolicyPortfolio, SimulationContext, load_simulation_context, simulate_what_if
 from ml.pipelines.build_spatial_graph import (
     build_static_edges,
@@ -67,6 +68,7 @@ from ml.pipelines.build_city_geometry import (
 )
 from ml.pipelines.build_uhi_layer import UHI_GRID_OUT_PATH, preserve_uhi_columns
 from ml.pipelines.delhi_stations import get_stations_records
+from ml.pipelines.openaq_blend import apply_openaq_blend_if_configured, load_openaq_blend_summary
 from ml.pipelines.fetch_delhi_data import (
     clean_and_engineer,
     compute_indian_aqi_pm25,
@@ -299,7 +301,8 @@ class AtmosTwinService:
             self.roads_geojson: dict[str, Any] = self._load_geojson_or_empty(ROADS_OUT_PATH)
             self.buildings_geojson: dict[str, Any] = self._load_geojson_or_empty(BUILDINGS_OUT_PATH)
 
-            # Load Phase 3 simulation context & invalidate forecast/explain caches
+            # Load Phase 3 simulation context, OpenAQ blend metadata & invalidate caches
+            self.openaq_blend_summary: dict[str, Any] = load_openaq_blend_summary()
             self.sim_ctx: SimulationContext = load_simulation_context()
             self._forecast_cache: dict[str, dict] = {}
             self._live_shap_cache: dict[str, dict[str, dict]] | None = None
@@ -312,6 +315,7 @@ class AtmosTwinService:
         return "deterministic_fallback"
 
     def get_health(self) -> dict[str, Any]:
+        blend = self.openaq_blend_summary or {}
         return {
             "status": "ok",
             "service": "AtmosTwin AI Backend",
@@ -325,6 +329,19 @@ class AtmosTwinService:
                 "nsga2_optimizer": True,
             },
             "llm_provider": self._detect_llm_provider(),
+            "openaq_matched_hubs": int(blend.get("openaq_matched_hubs", 0)),
+            "data_source_summary": self._get_data_source_summary(),
+        }
+
+    def _get_data_source_summary(self) -> dict[str, Any]:
+        blend = self.openaq_blend_summary or {}
+        return {
+            "air_quality": blend.get("source", "open_meteo_cams_only"),
+            "meteorology": "open_meteo_era5_archive_and_forecast",
+            "openaq_enabled": bool(blend.get("enabled", False)),
+            "openaq_matched_hubs": int(blend.get("openaq_matched_hubs", 0)),
+            "blended_rows": int(blend.get("blended_rows", 0)),
+            "blend_weights": f"{int(round(float(blend.get('ground_weight', 0.7)) * 100))}% ground / {int(round(float(blend.get('cams_weight', 0.3)) * 100))}% CAMS",
         }
 
     def get_stations(self) -> dict[str, Any]:
@@ -426,6 +443,8 @@ class AtmosTwinService:
             },
             "stations": stations_out,
             "wind_edges": edges_out,
+            "openaq_matched_hubs": int((self.openaq_blend_summary or {}).get("openaq_matched_hubs", 0)),
+            "data_source_summary": self._get_data_source_summary(),
         }
 
     def get_vegetation(self) -> dict[str, Any]:
@@ -1229,13 +1248,45 @@ class AtmosTwinService:
             ctx=self.sim_ctx,
         )
 
+    def generate_policy_brief(
+        self,
+        policy: PolicyPortfolio,
+        max_budget_inr_crore: float = 4500.0,
+        max_mobility_loss_pct: float = 20.0,
+        station_id: str | None = "DL_ANAND_VIHAR",
+        fmt: str = "html",
+    ) -> tuple[str, str, str]:
+        sim = self.simulate(policy)
+        opt = self.optimize(
+            max_budget_inr_crore=max_budget_inr_crore,
+            max_mobility_loss_pct=max_mobility_loss_pct,
+            pop_size=50,
+            n_gen=50,
+        )
+        grap = self.get_grap_alerts()
+        target_sid = station_id if (station_id and station_id in self.station_lookup) else "DL_ANAND_VIHAR"
+        fc = self.get_forecast(target_sid, pollutant="pm2_5")
+        ex = self.get_explain(target_sid)
+        brief = build_policy_brief_payload(
+            simulation=sim,
+            optimization=opt,
+            grap_alerts=grap,
+            station_forecast=fc,
+            station_explain=ex,
+            data_source_summary=self._get_data_source_summary(),
+        )
+        return render_policy_brief(brief, fmt=fmt)
+
     def refresh_data(self, past_days: int = 90, forecast_days: int = 3) -> dict[str, Any]:
-        """Re-run Week 1 Open-Meteo ingestion + spatial wind-graph update and reload state."""
+        """Re-run Week 1 Open-Meteo ingestion + optional OpenAQ v3 blend + spatial wind-graph update."""
         with self._lock:
+            api_key = os.getenv("OPENAQ_API_KEY", "").strip()
             aq_df, weather_df = fetch_open_meteo_series(past_days=past_days, forecast_days=forecast_days)
-            openaq_df = fetch_openaq_snapshot(os.getenv("OPENAQ_API_KEY", "").strip())
+            openaq_df = fetch_openaq_snapshot(api_key)
             stations_df = pd.DataFrame(get_stations_records())
             env_df = clean_and_engineer(aq_df, weather_df)
+            env_df, blend_summary = apply_openaq_blend_if_configured(env_df, stations_df, api_key)
+            self.openaq_blend_summary = blend_summary
             persist_outputs(stations_df, env_df, openaq_df)
 
             dist_km, bearing_deg = haversine_matrix(
@@ -1316,8 +1367,25 @@ class AtmosTwinService:
             parts.append(
                 f"\n\nWhat-If Simulation: CO2e drops by {sim['co2e_reduction_tonnes_day']} t/day "
                 f"({sim['co2e_reduction_pct']}%), equity-weighted PM2.5 shifts by {sim['equity_weighted_pm25_delta']:+.2f} ug/m3 "
-                f"(to {sim['simulated_equity_weighted_pm25']} ug/m3), at INR {sim['annual_cost_inr_crore']} Cr/yr "
-                f"and {sim['mobility_loss_pct']}% mobility impact."
+                f"(to {sim['simulated_equity_weighted_pm25']} ug/m3), UHI cools by -{sim.get('uhi_cooling_c', 0):.2f} C, "
+                f"at INR {sim['annual_cost_inr_crore']} Cr/yr and {sim['mobility_loss_pct']}% mobility impact."
+            )
+            he = sim.get("health_equity_impact")
+            if he:
+                parts.append(
+                    f" Public-Health Proxy: {he['residents_moved_cleaner_tier']:,} residents move to a cleaner AQI tier, "
+                    f"{he['schools_moved_below_poor']} schools & {he['hospitals_moved_below_poor']} hospitals drop <=200 AQI, "
+                    f"equity benefit ratio {he['equity_benefit_ratio']:.2f}x, "
+                    f"and ~{he['estimated_avoided_acute_er_visits_yr']:,} avoided acute ER visits/yr."
+                )
+
+        if "trends_summary" in facts:
+            tr = facts["trends_summary"]
+            corr = tr["correlations"]
+            parts.append(
+                f"\n\nHistorical Trends ({tr['station_name']}, {tr['days']}d): "
+                f"PM2.5 correlates with BLH (r={corr['boundary_layer_height']:.3f}), "
+                f"wind speed (r={corr['wind_speed_10m']:.3f}), and ventilation index (r={corr['ventilation_index']:.3f})."
             )
 
         if "grap_alerts" in facts:
@@ -1346,7 +1414,12 @@ class AtmosTwinService:
 
         return "".join(parts)
 
-    def _call_external_llm(self, message: str, facts: dict[str, Any]) -> tuple[str, str] | None:
+    def _call_external_llm(
+        self,
+        message: str,
+        facts: dict[str, Any],
+        history: list[dict[str, str]] | None = None,
+    ) -> tuple[str, str] | None:
         system_prompt = (
             "You are AtmosTwin AI's grounded urban environmental policy assistant for Delhi NCT. "
             "Answer concisely using ONLY the verified numbers in the JSON tool context below. "
@@ -1354,15 +1427,24 @@ class AtmosTwinService:
             "Keep PM2.5 (ug/m3) and CO2e (tonnes/day) scientifically separate."
         )
         user_content = f"Question: {message}\n\nVerified Tool Context JSON:\n{json.dumps(facts, indent=2)}"
+        trimmed_hist = (history or [])[-8:]
 
         gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
         if gemini_key:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
+                contents = [
+                    {
+                        "role": "model" if h.get("role") == "assistant" else "user",
+                        "parts": [{"text": str(h.get("content", ""))}],
+                    }
+                    for h in trimmed_hist
+                ]
+                contents.append({"role": "user", "parts": [{"text": user_content}]})
                 payload = {
                     "system_instruction": {"parts": [{"text": system_prompt}]},
-                    "contents": [{"role": "user", "parts": [{"text": user_content}]}],
-                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600},
+                    "contents": contents,
+                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 700},
                 }
                 with httpx.Client(timeout=25.0) as client:
                     resp = client.post(url, json=payload)
@@ -1377,14 +1459,16 @@ class AtmosTwinService:
             try:
                 url = "https://api.groq.com/openai/v1/chat/completions"
                 headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
+                messages = [{"role": "system", "content": system_prompt}]
+                for h in trimmed_hist:
+                    role = "assistant" if h.get("role") == "assistant" else "user"
+                    messages.append({"role": role, "content": str(h.get("content", ""))})
+                messages.append({"role": "user", "content": user_content})
                 payload = {
                     "model": "llama-3.3-70b-versatile",
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_content},
-                    ],
+                    "messages": messages,
                     "temperature": 0.2,
-                    "max_tokens": 600,
+                    "max_tokens": 700,
                 }
                 with httpx.Client(timeout=25.0) as client:
                     resp = client.post(url, headers=headers, json=payload)
@@ -1396,6 +1480,15 @@ class AtmosTwinService:
 
         return None
 
+    def _detect_mentioned_station(self, text_lower: str, fallback_sid: str) -> str:
+        for sid, meta in self.station_lookup.items():
+            nm = str(meta.get("name", "")).lower()
+            if nm and nm in text_lower:
+                return sid
+            if sid.lower() in text_lower:
+                return sid
+        return fallback_sid
+
     def chat(
         self,
         message: str,
@@ -1403,15 +1496,23 @@ class AtmosTwinService:
         policy: PolicyPortfolio | None = None,
         max_budget_inr_crore: float | None = None,
         max_mobility_loss_pct: float | None = None,
+        history: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         stations_payload = self.get_stations()
         tool_calls = ["get_stations"]
+        hist_list = list(history or [])
         facts: dict[str, Any] = {
             "latest_observed_ts": stations_payload["latest_observed_ts"],
             "city_summary": stations_payload["city_summary"],
+            "data_source_summary": stations_payload.get("data_source_summary", {}),
+            "history_turns_used": len(hist_list),
         }
 
-        target_sid = station_id if (station_id and station_id in self.station_lookup) else "DL_ANAND_VIHAR"
+        q_lower = message.lower()
+        combined_lower = " ".join([h.get("content", "") for h in hist_list[-4:]] + [message]).lower()
+        base_sid = station_id if (station_id and station_id in self.station_lookup) else "DL_ANAND_VIHAR"
+        target_sid = self._detect_mentioned_station(q_lower, base_sid)
+
         if target_sid:
             fc = self.get_forecast(target_sid)
             ex = self.get_explain(target_sid)
@@ -1426,13 +1527,14 @@ class AtmosTwinService:
                 "upwind_contributors": ex["upwind_contributors"][:4],
             }
 
-        if policy is not None:
-            sim = self.simulate(policy)
+        if policy is not None or any(
+            kw in combined_lower for kw in ("simulat", "what-if", "what if", "tree", "ev ", "diesel", "solar", "health", "er visit", "uhi", "ndvi")
+        ):
+            sim = self.simulate(policy or PolicyPortfolio())
             tool_calls.append("simulate_what_if")
             facts["simulation"] = {k: v for k, v in sim.items() if k != "station_impacts"}
 
-        q_lower = message.lower()
-        if any(kw in q_lower for kw in ("grap", "alert", "warning", "caqm", "severe", "stage")):
+        if any(kw in combined_lower for kw in ("grap", "alert", "warning", "caqm", "severe", "stage", "school", "hospital")):
             ga = self.get_grap_alerts()
             tool_calls.append("get_grap_alerts")
             facts["grap_alerts"] = {
@@ -1440,8 +1542,19 @@ class AtmosTwinService:
             }
             facts["grap_alerts"]["top_alerts"] = ga["alerts"][:5]
 
+        if any(kw in combined_lower for kw in ("trend", "history", "historical", "season", "diurnal", "inversion", "month", "correlation", "blh", "past")):
+            tr = self.get_history_trends(station_id=target_sid, days=30, granularity="daily")
+            tool_calls.append("get_history_trends")
+            facts["trends_summary"] = {
+                "station_name": tr["station_name"],
+                "days": tr["days"],
+                "correlations": tr["correlations"],
+                "zone_breakdown": tr["zone_breakdown"],
+                "aqi_distribution": tr["aqi_distribution"],
+            }
+
         if max_budget_inr_crore is not None or max_mobility_loss_pct is not None or any(
-            kw in q_lower for kw in ("optim", "pareto", "budget", "bundle", "equity", "policy", "recommend")
+            kw in combined_lower for kw in ("optim", "pareto", "budget", "bundle", "equity", "policy", "recommend", "cost", "mobility", "brief", "report")
         ):
             opt = self.optimize(
                 max_budget_inr_crore=max_budget_inr_crore or 4500.0,
@@ -1458,7 +1571,7 @@ class AtmosTwinService:
                 },
             }
 
-        llm_res = self._call_external_llm(message, facts)
+        llm_res = self._call_external_llm(message, facts, history=hist_list)
         if llm_res is not None:
             reply, provider = llm_res
         else:

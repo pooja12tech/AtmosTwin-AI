@@ -7,6 +7,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 
 from backend.app.schemas import (
     ChatRequest,
@@ -21,6 +22,7 @@ from backend.app.schemas import (
     HealthResponse,
     HistoryTrendsResponse,
     OptimizeRequest,
+    PolicyBriefRequest,
     PolicyInput,
     RefreshDataRequest,
     RefreshDataResponse,
@@ -171,13 +173,32 @@ def refresh_data(request: Request, payload: RefreshDataRequest | None = None) ->
         raise HTTPException(status_code=502, detail=f"Ingestion refresh failed: {exc}") from exc
 
 
+@app.post("/reports/policy-brief")
+def policy_brief(payload: PolicyBriefRequest, request: Request) -> Response:
+    pol = PolicyPortfolio(**payload.policy.model_dump())
+    content, media_type, filename = _svc(request).generate_policy_brief(
+        policy=pol,
+        max_budget_inr_crore=payload.max_budget_inr_crore,
+        max_mobility_loss_pct=payload.max_mobility_loss_pct,
+        station_id=payload.station_id,
+        fmt=payload.format,
+    )
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @app.post("/chat", response_model=ChatResponse)
 def chat(payload: ChatRequest, request: Request) -> dict:
     pol = PolicyPortfolio(**payload.policy.model_dump()) if payload.policy is not None else None
+    hist = [{"role": m.role, "content": m.content} for m in payload.history]
     return _svc(request).chat(
         message=payload.message,
         station_id=payload.station_id,
         policy=pol,
         max_budget_inr_crore=payload.max_budget_inr_crore,
         max_mobility_loss_pct=payload.max_mobility_loss_pct,
+        history=hist,
     )

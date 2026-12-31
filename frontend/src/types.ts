@@ -51,11 +51,22 @@ export interface CitySummary {
   grap_stage_num?: number | null;
 }
 
+export interface DataSourceSummary {
+  air_quality: string;
+  meteorology: string;
+  openaq_enabled: boolean;
+  openaq_matched_hubs: number;
+  blended_rows: number;
+  blend_weights: string;
+}
+
 export interface StationsResponse {
   latest_observed_ts: string;
   city_summary: CitySummary;
   stations: Station[];
   wind_edges: WindEdge[];
+  openaq_matched_hubs?: number;
+  data_source_summary?: DataSourceSummary;
 }
 
 export type PollutantKey =
@@ -203,6 +214,16 @@ export interface StationImpact {
   simulated_uhi_c?: number | null;
 }
 
+export interface HealthEquityImpact {
+  residents_moved_cleaner_tier: number;
+  schools_moved_below_poor: number;
+  hospitals_moved_below_poor: number;
+  equity_benefit_ratio: number;
+  clean_air_person_days_gained_yr: number;
+  estimated_avoided_acute_er_visits_yr: number;
+  methodology_note: string;
+}
+
 export interface SimulateResponse {
   label?: string;
   policy: PolicyInput;
@@ -230,6 +251,7 @@ export interface SimulateResponse {
   uhi_cooling_c?: number;
   annual_cost_inr_crore: number;
   mobility_loss_pct: number;
+  health_equity_impact?: HealthEquityImpact;
   station_impacts: StationImpact[];
 }
 

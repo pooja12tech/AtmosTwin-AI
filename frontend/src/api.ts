@@ -85,5 +85,33 @@ export const api = {
     policy?: PolicyInput | null;
     max_budget_inr_crore?: number;
     max_mobility_loss_pct?: number;
+    history?: Array<{ role: "user" | "assistant"; content: string }>;
   }) => requestJson<ChatResponse>("/chat", { method: "POST", body: JSON.stringify(payload) }),
+  downloadPolicyBrief: async (payload: {
+    policy: PolicyInput;
+    max_budget_inr_crore: number;
+    max_mobility_loss_pct: number;
+    station_id?: string | null;
+    format: "html" | "markdown" | "json";
+  }): Promise<void> => {
+    const resp = await fetch(`${API_BASE}/reports/policy-brief`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) {
+      const detail = await resp.text();
+      throw new Error(`API ${resp.status}: ${detail}`);
+    }
+    const blob = await resp.blob();
+    const ext = payload.format === "markdown" ? "md" : payload.format;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `atmostwin-policy-brief.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
 };

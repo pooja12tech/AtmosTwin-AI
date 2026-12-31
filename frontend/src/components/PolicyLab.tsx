@@ -11,7 +11,8 @@ import {
   YAxis,
   ZAxis,
 } from "recharts";
-import { CheckCircle2, Play, RotateCcw, Shield, Sliders, Sparkles, Zap } from "lucide-react";
+import { CheckCircle2, Download, FileText, HeartPulse, Play, RotateCcw, Shield, Sliders, Sparkles, Zap } from "lucide-react";
+import { api } from "../api";
 import type { GrapPreset, OptimizeResponse, PolicyInput, SimulateResponse } from "../types";
 
 interface PolicyLabProps {
@@ -24,6 +25,7 @@ interface PolicyLabProps {
   onRunOptimize: (maxBudget: number, maxMobility: number) => void;
   onApplyBundle: (bundle: SimulateResponse) => void;
   grapPresets?: GrapPreset[];
+  selectedStationId?: string;
 }
 
 const DEFAULT_GRAP_PRESETS: GrapPreset[] = [
@@ -124,10 +126,27 @@ export function PolicyLab({
   onRunOptimize,
   onApplyBundle,
   grapPresets,
+  selectedStationId,
 }: PolicyLabProps) {
   const [maxBudget, setMaxBudget] = useState(4500);
   const [maxMobility, setMaxMobility] = useState(20);
+  const [exporting, setExporting] = useState<"html" | "markdown" | null>(null);
   const presetsToShow = grapPresets && grapPresets.length > 0 ? grapPresets : DEFAULT_GRAP_PRESETS;
+
+  const handleExportBrief = async (format: "html" | "markdown") => {
+    setExporting(format);
+    try {
+      await api.downloadPolicyBrief({
+        policy,
+        max_budget_inr_crore: maxBudget,
+        max_mobility_loss_pct: maxMobility,
+        station_id: selectedStationId || "DL_ANAND_VIHAR",
+        format,
+      });
+    } finally {
+      setExporting(null);
+    }
+  };
 
   const sectorChartData = useMemo(() => {
     if (!simulation) return [];
@@ -242,13 +261,28 @@ export function PolicyLab({
         {/* Baseline vs Simulated KPIs */}
         {simulation && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Baseline vs. Simulated Impact {simLoading ? "(updating…)" : ""}
               </h3>
-              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-300">
-                CO2e & PM2.5 Modeled Independently
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  onClick={() => void handleExportBrief("html")}
+                  disabled={exporting !== null}
+                  className="flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 transition hover:bg-cyan-500/25 disabled:opacity-50"
+                >
+                  <FileText className="h-3 w-3" />
+                  {exporting === "html" ? "Exporting…" : "Export Policy Brief (HTML/Print)"}
+                </button>
+                <button
+                  onClick={() => void handleExportBrief("markdown")}
+                  disabled={exporting !== null}
+                  className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-emerald-500/40 hover:text-emerald-200 disabled:opacity-50"
+                >
+                  <Download className="h-3 w-3" />
+                  {exporting === "markdown" ? "Saving…" : "Download Brief (.md)"}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
@@ -304,6 +338,51 @@ export function PolicyLab({
                 </div>
               </div>
             </div>
+
+            {/* Public Health & Equity Impact Strip */}
+            {simulation.health_equity_impact && (
+              <div
+                className="mt-3 rounded-lg border border-rose-500/25 bg-rose-500/5 p-2.5"
+                title={simulation.health_equity_impact.methodology_note}
+              >
+                <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                  <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-rose-200">
+                    <HeartPulse className="h-3.5 w-3.5 text-rose-400" /> Public Health &amp; Equity Impact
+                  </span>
+                  <span className="text-[10px] text-slate-400">WHO RR=1.012/10µg proxy</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                  <div className="rounded border border-slate-800/90 bg-slate-950/70 px-2 py-1.5">
+                    <div className="text-[10px] text-slate-400">Cleaner AQI Tier</div>
+                    <div className="font-mono text-sm font-bold text-emerald-300">
+                      {simulation.health_equity_impact.residents_moved_cleaner_tier.toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-slate-500">residents shifted</div>
+                  </div>
+                  <div className="rounded border border-slate-800/90 bg-slate-950/70 px-2 py-1.5">
+                    <div className="text-[10px] text-slate-400">POIs ≤ 200 AQI</div>
+                    <div className="font-mono text-sm font-bold text-cyan-300">
+                      {simulation.health_equity_impact.schools_moved_below_poor} / {simulation.health_equity_impact.hospitals_moved_below_poor}
+                    </div>
+                    <div className="text-[10px] text-slate-500">schools / hospitals</div>
+                  </div>
+                  <div className="rounded border border-slate-800/90 bg-slate-950/70 px-2 py-1.5">
+                    <div className="text-[10px] text-slate-400">Equity Benefit Ratio</div>
+                    <div className="font-mono text-sm font-bold text-purple-300">
+                      {simulation.health_equity_impact.equity_benefit_ratio.toFixed(2)}×
+                    </div>
+                    <div className="text-[10px] text-slate-500">top Q vs bottom Q</div>
+                  </div>
+                  <div className="rounded border border-slate-800/90 bg-slate-950/70 px-2 py-1.5">
+                    <div className="text-[10px] text-slate-400">Avoided ER Visits/yr</div>
+                    <div className="font-mono text-sm font-bold text-rose-300">
+                      ~{simulation.health_equity_impact.estimated_avoided_acute_er_visits_yr.toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-slate-500">acute respiratory</div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="mt-3 h-44 w-full rounded-lg border border-slate-800 bg-slate-950/60 p-2">
               <div className="mb-1 text-[11px] font-medium text-slate-300">

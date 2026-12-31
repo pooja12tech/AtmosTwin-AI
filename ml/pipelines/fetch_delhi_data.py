@@ -348,9 +348,15 @@ def main() -> None:
     print("[2/4] Checking optional OpenAQ v3 live ground stations...")
     openaq_df = fetch_openaq_snapshot(os.getenv("OPENAQ_API_KEY", "").strip())
 
-    print("[3/4] Cleaning gaps and engineering atmospheric dispersion features...")
+    print("[3/4] Cleaning gaps, blending live OpenAQ v3 (if configured) & engineering features...")
     stations_df = pd.DataFrame(get_stations_records())
     env_df = clean_and_engineer(aq_df, weather_df)
+    from ml.pipelines.openaq_blend import apply_openaq_blend_if_configured
+    env_df, blend_summary = apply_openaq_blend_if_configured(
+        env_df, stations_df, os.getenv("OPENAQ_API_KEY", "").strip()
+    )
+    if blend_summary.get("openaq_matched_hubs", 0) > 0:
+        print(f"      Blended OpenAQ v3 ground readings into {blend_summary['openaq_matched_hubs']} hubs.")
 
     print("[4/4] Persisting Parquet & DuckDB artifacts...")
     persist_outputs(stations_df, env_df, openaq_df)

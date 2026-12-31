@@ -51,6 +51,10 @@ def test_what_if_simulator_zero_and_max_sanity() -> None:
     assert zero_res["ndvi_delta"] == 0.0
     assert zero_res["green_cover_gain_pct"] == 0.0
     assert zero_res["uhi_cooling_c"] == 0.0
+    he0 = zero_res["health_equity_impact"]
+    assert he0["residents_moved_cleaner_tier"] == 0
+    assert he0["schools_moved_below_poor"] == 0
+    assert he0["estimated_avoided_acute_er_visits_yr"] == 0
     assert len(zero_res["station_impacts"]) == 22
 
     # Maximum intervention -> realistic reduction bounded by regional background floor
@@ -241,3 +245,66 @@ def test_counterfactual_replay_zero_exact_and_monotonic() -> None:
     for pt in hi_rep["hourly_series"]:
         assert pt["city_counterfactual_pm25"] >= 0.0
         assert pt["station_counterfactual_pm25"] >= 0.0
+
+
+def test_health_impact_and_openaq_blend() -> None:
+    from ml.optimization.health_impact import compute_health_equity_impact
+    from ml.pipelines.openaq_blend import blend_ground_readings_into_env
+
+    # Health impact proxy sanity
+    sample_impacts = [
+        {
+            "station_id": "DL_A",
+            "equity_weight": 0.95,
+            "schools_within_2_5km": 10,
+            "hospitals_within_2_5km": 3,
+            "baseline_pm25": 110.0,
+            "simulated_pm25": 75.0,
+            "baseline_aqi": 267.0,
+            "simulated_aqi": 150.0,
+        },
+        {
+            "station_id": "DL_B",
+            "equity_weight": 0.40,
+            "schools_within_2_5km": 4,
+            "hospitals_within_2_5km": 1,
+            "baseline_pm25": 70.0,
+            "simulated_pm25": 58.0,
+            "baseline_aqi": 134.0,
+            "simulated_aqi": 97.0,
+        },
+    ]
+    he = compute_health_equity_impact(sample_impacts, pop_densities=np.array([25000.0, 12000.0]))
+    assert he["residents_moved_cleaner_tier"] > 0
+    assert he["schools_moved_below_poor"] == 10
+    assert he["hospitals_moved_below_poor"] == 3
+    assert he["equity_benefit_ratio"] > 1.0
+    assert he["clean_air_person_days_gained_yr"] > 0
+    assert he["estimated_avoided_acute_er_visits_yr"] > 0
+
+    # Mocked OpenAQ v3 blending (0.7 * ground + 0.3 * CAMS)
+    stations_df = pd.DataFrame([
+        {"station_id": "DL_ANAND_VIHAR", "latitude": 28.6468, "longitude": 77.3164},
+    ])
+    ts_list = pd.date_range("2026-12-27 00:00", periods=8, freq="h")
+    env_df = pd.DataFrame({
+        "station_id": ["DL_ANAND_VIHAR"] * 8,
+        "timestamp": ts_list,
+        "pm2_5": [100.0] * 8,
+        "pm10": [150.0] * 8,
+        "is_forecast_horizon": [0] * 8,
+    })
+    mock_ground = [{
+        "openaq_id": 999,
+        "name": "Anand Vihar Ground",
+        "latitude": 28.6475,
+        "longitude": 77.3170,
+        "readings": {"pm2_5": 200.0, "pm10": 250.0},
+    }]
+    blended, summary = blend_ground_readings_into_env(env_df, stations_df, mock_ground, max_match_km=6.0, blend_hours=6)
+    assert summary["openaq_matched_hubs"] == 1
+    assert summary["source"] == "openaq_v3_blended"
+    # Older hours remain untouched (100.0); recent 6 hours blended to 0.7*200 + 0.3*100 = 170.0
+    assert np.isclose(blended.iloc[0]["pm2_5"], 100.0)
+    assert np.isclose(blended.iloc[-1]["pm2_5"], 170.0)
+    assert np.isclose(blended.iloc[-1]["pm10"], 220.0)

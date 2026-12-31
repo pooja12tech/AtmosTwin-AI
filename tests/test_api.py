@@ -24,6 +24,8 @@ def test_health_endpoint(client: TestClient) -> None:
     assert data["duckdb_hourly_rows"] > 40_000
     assert data["models_loaded"]["lgbm_quantile_cqr"] is True
     assert data["models_loaded"]["wind_aware_stgnn"] is True
+    assert "openaq_matched_hubs" in data
+    assert "data_source_summary" in data
 
 
 def test_stations_endpoint(client: TestClient) -> None:
@@ -191,7 +193,41 @@ def test_simulate_endpoint(client: TestClient) -> None:
     assert data["ndvi_delta"] > 0.0
     assert data["green_cover_gain_pct"] > 0.0
     assert data["uhi_cooling_c"] > 0.0
+    assert "health_equity_impact" in data
+    assert data["health_equity_impact"]["estimated_avoided_acute_er_visits_yr"] > 0
     assert len(data["station_impacts"]) == 22
+
+
+def test_policy_brief_report_endpoint(client: TestClient) -> None:
+    base_req = {
+        "policy": {
+            "traffic_reduction_pct": 25.0,
+            "ev_adoption_pct": 40.0,
+            "diesel_restriction_pct": 70.0,
+            "building_efficiency_pct": 20.0,
+            "solar_grid_shift_pct": 30.0,
+            "urban_trees_thousands": 200.0,
+        },
+        "max_budget_inr_crore": 4500.0,
+        "max_mobility_loss_pct": 20.0,
+        "station_id": "DL_ANAND_VIHAR",
+    }
+    html_r = client.post("/reports/policy-brief", json={**base_req, "format": "html"})
+    assert html_r.status_code == 200
+    assert "text/html" in html_r.headers["content-type"]
+    assert "attachment" in html_r.headers["content-disposition"]
+    assert "@media print" in html_r.text
+
+    md_r = client.post("/reports/policy-brief", json={**base_req, "format": "markdown"})
+    assert md_r.status_code == 200
+    assert "text/markdown" in md_r.headers["content-type"]
+    assert "Public-Health" in md_r.text
+
+    json_r = client.post("/reports/policy-brief", json={**base_req, "format": "json"})
+    assert json_r.status_code == 200
+    j_data = json_r.json()
+    assert "health_equity_impact" in j_data
+    assert "pareto_bundles" in j_data
 
 
 def test_optimize_endpoint(client: TestClient) -> None:
@@ -252,6 +288,27 @@ def test_chat_endpoint_grounded(client: TestClient) -> None:
     assert "optimize_policy_portfolios" in data["tool_calls_used"]
     assert "city_summary" in data["grounded_facts"]
     assert "grap_alerts" in data["grounded_facts"]
+
+
+def test_chat_multi_turn_station_switch_and_trends(client: TestClient) -> None:
+    resp = client.post(
+        "/chat",
+        json={
+            "message": "What about Mundka and its 30-day trend correlations with BLH?",
+            "station_id": "DL_ANAND_VIHAR",
+            "history": [
+                {"role": "user", "content": "Show GRAP alerts and health impact at Anand Vihar."},
+                {"role": "assistant", "content": "Current GRAP stage reported."},
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["station_id"] == "DL_MUNDKA"
+    assert "get_history_trends" in data["tool_calls_used"]
+    assert "get_grap_alerts" in data["tool_calls_used"]
+    assert data["grounded_facts"]["history_turns_used"] == 2
+    assert "trends_summary" in data["grounded_facts"]
 
 
 def test_counterfactual_episodes_and_replay_endpoints(client: TestClient) -> None:

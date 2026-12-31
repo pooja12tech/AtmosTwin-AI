@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -34,6 +34,13 @@ class RefreshDataRequest(BaseModel):
     forecast_days: int = Field(3, ge=1, le=5)
 
 
+class ChatMessageItem(BaseModel):
+    """Single message turn for multi-turn grounded AI chat."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=2500)
+
+
 class ChatRequest(BaseModel):
     """Request payload for the tool-grounded AI reasoning assistant."""
 
@@ -42,6 +49,17 @@ class ChatRequest(BaseModel):
     policy: PolicyInput | None = None
     max_budget_inr_crore: float | None = Field(default=None, ge=200.0, le=15000.0)
     max_mobility_loss_pct: float | None = Field(default=None, ge=1.0, le=60.0)
+    history: list[ChatMessageItem] = Field(default_factory=list, max_length=20)
+
+
+class PolicyBriefRequest(BaseModel):
+    """Request payload for generating a downloadable HTML/Markdown/JSON policy brief."""
+
+    policy: PolicyInput = Field(default_factory=PolicyInput)
+    max_budget_inr_crore: float = Field(4500.0, ge=200.0, le=15000.0)
+    max_mobility_loss_pct: float = Field(20.0, ge=1.0, le=60.0)
+    station_id: str | None = Field(default="DL_ANAND_VIHAR")
+    format: Literal["html", "markdown", "json"] = Field(default="html")
 
 
 class HealthResponse(BaseModel):
@@ -52,6 +70,8 @@ class HealthResponse(BaseModel):
     latest_observed_ts: str
     models_loaded: dict[str, bool]
     llm_provider: str
+    openaq_matched_hubs: int = 0
+    data_source_summary: dict[str, Any] = Field(default_factory=dict)
 
 
 class StationsResponse(BaseModel):
@@ -59,6 +79,8 @@ class StationsResponse(BaseModel):
     city_summary: dict[str, Any]
     stations: list[dict[str, Any]]
     wind_edges: list[dict[str, Any]]
+    openaq_matched_hubs: int = 0
+    data_source_summary: dict[str, Any] = Field(default_factory=dict)
 
 
 class ForecastResponse(BaseModel):

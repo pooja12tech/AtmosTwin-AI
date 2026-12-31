@@ -382,6 +382,7 @@ export function App() {
             onRunOptimize={runOptimize}
             onApplyBundle={handleApplyBundle}
             grapPresets={grapAlerts?.presets}
+            selectedStationId={selectedStationId}
           />
         )}
 
